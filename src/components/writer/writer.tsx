@@ -26,6 +26,14 @@ export interface WriterProps {
   placeholder: string;
   showSheets: boolean;
   isAnonymous: boolean;
+  /** 立ち会いモード（試験）。お題・締め切り・提出を出し、一覧への戻りと公開をなくす */
+  exam?: {
+    prompt: string;
+    deadline: number;
+    minChars?: number | null;
+    maxChars?: number | null;
+    onSubmit: (text: string) => Promise<void>;
+  };
 }
 
 /** CodeMirror の見た目（基本テーマより優先させるため JS 側で定義する） */
@@ -62,6 +70,10 @@ export function Writer(props: WriterProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // サーバーで描くときと時刻がずれないよう、締め切りから始める（すぐに今の時刻に更新される）
+  const [now, setNow] = useState(() => props.exam?.deadline ?? 0);
+  const [submitting, setSubmitting] = useState(false);
+  const submitted = useRef(false);
 
   const scheduleSave = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -117,6 +129,21 @@ export function Writer(props: WriterProps) {
             cmPlaceholder(props.placeholder),
             EditorView.contentAttributes.of({ "aria-label": "本文", spellcheck: "false", autocapitalize: "off" }),
             rec.extension(),
+            ...(props.exam
+              ? [
+                  EditorView.domEventHandlers({
+                    paste: (e) => {
+                      e.preventDefault();
+                      setNotice("この試験では貼り付けはできません");
+                      return true;
+                    },
+                    drop: (e) => {
+                      e.preventDefault();
+                      return true;
+                    },
+                  }),
+                ]
+              : []),
             EditorView.updateListener.of((u) => {
               if (!u.docChanged) return;
               setChars(countChars(u.state.doc.toString()));
@@ -190,19 +217,58 @@ export function Writer(props: WriterProps) {
     return () => clearTimeout(t);
   }, [notice]);
 
+  const submitExam = useCallback(async () => {
+    if (!props.exam || submitted.current) return;
+    submitted.current = true;
+    setSubmitting(true);
+    await (queue.current?.flush() ?? Promise.resolve(true));
+    try {
+      await props.exam.onSubmit(view.current?.state.doc.toString() ?? "");
+    } catch {
+      submitted.current = false;
+      setSubmitting(false);
+      setNotice("提出できませんでした。通信を確認して、もう一度押してください");
+    }
+  }, [props.exam]);
+
+  useEffect(() => {
+    if (!props.exam) return;
+    setNow(Date.now());
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      // 締め切りになったら自動で提出する
+      if (t >= props.exam!.deadline) void submitExam();
+    }, 1000);
+    return () => clearInterval(id);
+  }, [props.exam, submitExam]);
+
+  const left = props.exam ? Math.max(0, props.exam.deadline - now) : 0;
+  const leftLabel = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
   const S = STATUS[status];
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-5">
-          <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm text-ink-2 hover:text-ink" aria-label="自分の文章の一覧へ">
-            <ArrowLeft size={18} aria-hidden="true" />
-            <span className="hidden sm:inline">一覧</span>
-          </Link>
+          {props.exam ? (
+            <span
+              className={`tnum inline-flex h-9 items-center rounded-md px-2.5 text-sm font-bold ${left < 5 * 60_000 ? "bg-danger-soft text-danger" : "bg-rokusho-soft text-rokusho-deep"}`}
+              role="timer"
+              aria-label={`残り${leftLabel}`}
+            >
+              残り {leftLabel}
+            </span>
+          ) : (
+            <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm text-ink-2 hover:text-ink" aria-label="自分の文章の一覧へ">
+              <ArrowLeft size={18} aria-hidden="true" />
+              <span className="hidden sm:inline">一覧</span>
+            </Link>
+          )}
           <span className={`flex min-w-0 flex-1 items-center gap-1.5 text-xs sm:text-sm ${S.cls}`} role="status" aria-live="polite">
             <S.icon size={15} className={status === "saving" ? "animate-spin" : ""} aria-hidden="true" />
             <span className="truncate">{ready ? S.label : "読み込み中"}</span>
           </span>
+          {!props.exam && (
           <button
             type="button"
             onClick={pasteAsQuote}
@@ -213,17 +279,39 @@ export function Writer(props: WriterProps) {
             <Quote size={16} aria-hidden="true" />
             引用として貼り付け
           </button>
-          <Button
-            size="sm"
-            disabled={!ready || chars === 0}
-            onClick={() => setPublishing(true)}
-          >
-            公開する
-          </Button>
+          )}
+          {props.exam ? (
+            <Button
+              size="sm"
+              disabled={!ready || chars === 0 || submitting}
+              onClick={() => {
+                if (confirm("提出すると、書き直せません。提出しますか？")) void submitExam();
+              }}
+            >
+              {submitting ? "提出しています" : "提出する"}
+            </Button>
+          ) : (
+            <Button size="sm" disabled={!ready || chars === 0} onClick={() => setPublishing(true)}>
+              公開する
+            </Button>
+          )}
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-[44rem] flex-1 px-5 pb-32 pt-10 sm:pt-14">
+        {props.exam && (
+          <section aria-label="お題" className="mb-8 rounded-lg border border-rokusho-rule bg-sheet px-5 py-4">
+            <p className="text-sm font-bold text-rokusho-deep">お題</p>
+            <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-ink">{props.exam.prompt}</p>
+            {(props.exam.minChars || props.exam.maxChars) && (
+              <p className="mt-2 text-sm text-ink-2">
+                {props.exam.minChars ? `${num(props.exam.minChars)}文字以上` : ""}
+                {props.exam.minChars && props.exam.maxChars ? "、" : ""}
+                {props.exam.maxChars ? `${num(props.exam.maxChars)}文字以内` : ""}
+              </p>
+            )}
+          </section>
+        )}
         <label htmlFor="doc-title" className="sr-only">
           タイトル
         </label>
@@ -251,7 +339,7 @@ export function Writer(props: WriterProps) {
         <div className="mx-auto flex h-11 max-w-5xl items-center justify-between gap-4 px-5 text-xs text-ink-2 sm:text-sm">
           <span className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-rokusho" aria-hidden="true" />
-            記録中
+            {props.exam ? "記録・録画中" : "記録中"}
           </span>
           <span className="tnum shrink-0">
             {num(chars)}文字{props.showSheets && <span className="hidden sm:inline">（原稿用紙{genkoSheets(chars)}枚）</span>}

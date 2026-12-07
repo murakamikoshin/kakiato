@@ -43,11 +43,16 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
   const { data: doc } = await admin
     .from("documents")
-    .select("id, user_id, status, last_seq, deleted_at")
+    .select("id, user_id, status, last_seq, deleted_at, attempt_id")
     .eq("id", documentId)
     .maybeSingle();
   if (!doc || doc.user_id !== auth.user.id || doc.deleted_at) return NextResponse.json({ error: "not found" }, { status: 403 });
   if (doc.status !== "draft") return NextResponse.json({ error: "already published" }, { status: 422 });
+  // 立ち会いモードの試験は、締め切りを過ぎた記録を受け付けない（通信の遅れに1分の余裕）
+  if (doc.attempt_id) {
+    const { data: at } = await admin.from("attempts").select("deadline").eq("id", doc.attempt_id).maybeSingle();
+    if (at?.deadline && Date.now() > Date.parse(at.deadline) + 60_000) return NextResponse.json({ error: "deadline" }, { status: 422 });
+  }
 
   const s = seq as number;
   if (s <= doc.last_seq) return NextResponse.json({ ok: true, duplicate: true }, { status: 409 });

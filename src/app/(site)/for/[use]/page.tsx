@@ -40,7 +40,15 @@ export default async function UseCasePage({ params }: { params: Promise<{ use: s
           </ul>
         </div>
         <aside className="self-start border border-line bg-sheet p-6">
-          {uc.available ? (
+          {uc.available && uc.side === "org" ? (
+            <>
+              <h2 className="font-medium">立ち会いモードを試す</h2>
+              <p className="mt-1.5 text-sm text-ink-2">試験運用は、1つの試験につき10人まで無料です。</p>
+              <Link href="/org" className="mt-5 flex h-12 w-full items-center justify-center rounded-lg bg-rokusho font-bold text-white hover:bg-rokusho-deep">
+                試験をつくる
+              </Link>
+            </>
+          ) : uc.available ? (
             <>
               <h2 className="font-medium">書き始める</h2>
               <p className="mt-1.5 text-sm text-ink-2">登録は公開するときだけ。</p>

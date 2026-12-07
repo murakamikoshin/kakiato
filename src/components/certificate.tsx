@@ -2,6 +2,8 @@ import { CircleCheck, Download, ImageDown, Info, MessageSquareText, TriangleAler
 import { splitFlags } from "@/lib/log/severity";
 import { SourceList, type SourceItem } from "./source-list";
 import { CompositionBar } from "./composition-bar";
+import { SYNC_OK } from "@/lib/proctor/sync";
+import { ShieldCheck } from "lucide-react";
 import { emblem } from "@/lib/badge";
 import Link from "next/link";
 import type { HabitMatch } from "@/lib/log/habit";
@@ -36,6 +38,8 @@ export interface CertificateData {
   writerNote?: string | null;
   /** 書き手が挙げた参考資料と、確かめた結果 */
   sources?: SourceItem[] | null;
+  /** 立ち会いモード（試験）で書かれた場合 */
+  proctoring?: { orgName: string; examTitle: string; streams: string[]; syncScore: number | null } | null;
 }
 
 function summary(m: Metrics, flags: Flag[]) {
@@ -70,6 +74,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           {demo ? "証明書の見本（架空の記録）" : `${author}の執筆記録${data.publishedAt ? `　${formatDate(data.publishedAt)}公開` : ""}`}
         </p>
         <h1 className="mt-3 font-mincho text-title font-semibold sm:text-[2.25rem] sm:leading-snug">{data.title || "無題"}</h1>
+        {data.proctoring && <ProctoringBadge p={data.proctoring} />}
         <p className="mt-6 font-mincho text-xl leading-[1.9] text-ink sm:text-[1.375rem]">{summary(m, data.flags)}</p>
         <div className="mt-6 max-w-xl">
           <CompositionBar logUrl={data.logUrl} events={data.events} quotedAt={quotedAt} />
@@ -253,5 +258,28 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
         </aside>
       )}
     </article>
+  );
+}
+
+const STREAM_LABEL: Record<string, string> = { screen: "画面", face: "顔", hand: "手元" };
+
+/** 立ち会いモードで書かれたことの表示 */
+function ProctoringBadge({ p }: { p: NonNullable<CertificateData["proctoring"]> }) {
+  const recorded = ["screen", "face", "hand"].filter((s) => p.streams.includes(s)).map((s) => STREAM_LABEL[s]);
+  return (
+    <div className="mt-5 flex max-w-2xl gap-3 rounded-lg border border-rokusho-rule bg-rokusho-tint px-4 py-3">
+      <ShieldCheck size={22} className="mt-0.5 shrink-0 text-rokusho-deep" aria-hidden="true" />
+      <div className="text-sm leading-relaxed">
+        <p className="font-bold text-rokusho-deep">立ち会いあり</p>
+        <p className="text-ink">
+          {p.orgName}の「{p.examTitle}」として、{recorded.length ? `${recorded.join("・")}を録画しながら` : "録画しながら"}書かれました。録画は主催者だけが確認できます。
+        </p>
+        {p.syncScore !== null && (
+          <p className="text-ink-2">
+            手元カメラの手の動きと打鍵の記録：{p.syncScore >= SYNC_OK ? "合っている" : "合っていない"}（一致度 {p.syncScore}）
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

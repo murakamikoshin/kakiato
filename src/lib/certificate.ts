@@ -40,7 +40,10 @@ export const getCertificate = cache(async (slug: string): Promise<CertificateDat
   const { data } = await supabase.rpc("get_certificate", { slug });
   const r = (data as Row[] | null)?.[0];
   if (!r) return null;
+  const { data: pr } = await supabase.rpc("get_proctoring", { slug });
+  const p = (pr as { org_name: string; exam_title: string; streams: string[]; sync_score: number | null }[] | null)?.[0];
   return {
+    proctoring: p ? { orgName: p.org_name, examTitle: p.exam_title, streams: p.streams ?? [], syncScore: p.sync_score } : null,
     title: r.title,
     content: r.content,
     showContent: r.show_content,
