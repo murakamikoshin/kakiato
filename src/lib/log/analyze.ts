@@ -241,7 +241,9 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
       .filter((d) => d > 0 && d < 5000);
     const median = [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)] ?? 0;
     const burst = all.filter((d) => d < median * 3);
-    if (burst.length >= 100) {
+    // 0ミリ秒の間隔も数えるため、filter の前の打鍵数で判断する
+    const zeroGaps = keys.slice(1).filter((t, i) => t === keys[i]).length;
+    if (burst.length >= 100 || zeroGaps >= 50) {
       const mean = burst.reduce((a, b) => a + b, 0) / burst.length;
       const sd = Math.sqrt(burst.reduce((a, b) => a + (b - mean) ** 2, 0) / burst.length);
       // 10ミリ秒ごとの区間に分けて、上位3つに集中しているか（数種類の値から選んでいる）
@@ -253,7 +255,9 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
       const q1 = sorted[Math.floor(sorted.length / 4)];
       const q3 = sorted[Math.floor((sorted.length * 3) / 4)];
       const qcd = q1 + q3 > 0 ? (q3 - q1) / (q3 + q1) : 0;
-      if (sd / mean < 0.2 || qcd < 0.2 || top3 >= 0.6) {
+      // 同じ時刻に打鍵がまとめて入っている（人の指では0ミリ秒の間隔はほとんど出ない）
+      const zero = all.length ? keys.slice(1).filter((t, i) => t === keys[i]).length / all.length : 0;
+      if (sd / mean < 0.2 || qcd < 0.2 || top3 >= 0.6 || zero > 0.2) {
         flags.push({ code: "robotic_rhythm", message: "続けて打っているときの打鍵の間隔が、機械的にそろっています。" });
       }
     } else if (m.keystrokes >= 200 && m.keyIntervalCv !== null && m.keyIntervalCv < 0.15) {
@@ -262,12 +266,14 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   }
 
   // 本文の文字の入り方
-  const device = (events.find((e) => e[1] === "s") as [number, "s", string] | undefined)?.[2] ?? "pc";
+  // 端末が途中で変わる記録は、厳しいほう（PC）で見る
+  const devices = new Set(events.filter((e) => e[1] === "s").map((e) => e[2] as string));
+  const device = devices.has("mobile") && !devices.has("pc") ? "mobile" : "pc";
   const total = Math.max(prov.inserted, m.charCount, 1);
   const untraceable: [string, number][] = [
     ["一度も本文になかった文字が「元に戻す・やり直し」で入った", prov.undoUnverified],
     ["読みが打鍵1回で何文字も一気に伸びた", prov.readingJump],
-    ["打った読みより長い文が確定した", device === "mobile" ? Math.max(0, prov.predicted - Math.round(prov.committed * 0.25)) : prov.predicted],
+    ["打った読みより長い文が確定した", device === "mobile" ? Math.max(0, prov.predicted - Math.round(m.charCount * 0.25)) : prov.predicted],
     ["確定した文字が、打った読みと合わない", prov.readingMismatch],
     ["変換中のまま確定されずに残った", prov.uncommitted],
   ];
@@ -304,6 +310,51 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   if (m.charCount >= 150 && m.activeMs > 0) {
     const perMin = m.charCount / (m.activeMs / 60_000);
     if (perMin > 180) flags.push({ code: "too_fast", message: `1分あたり約${Math.round(perMin)}文字の速さで書かれています。` });
+  }
+
+  // 打っている最中の速さ（2秒以上止まった時間を除く）。人の指の速さには上限がある
+  {
+    let ms = 0;
+    let chars = 0;
+    let prev = -1;
+    for (const e of events) {
+      if (e[1] !== "k" && e[1] !== "c" && e[1] !== "t" && e[1] !== "m" && e[1] !== "d") continue;
+      if (prev >= 0 && e[0] - prev < 2000) ms += e[0] - prev;
+      prev = e[0];
+      chars += e[1] === "m" ? countChars(e[2]) : e[1] === "t" ? countChars(e[4]) : 0;
+    }
+    // 打鍵の間隔の中央値。人の指では、続けて打っても1打鍵あたり60ミリ秒前後が限界
+    const kt = events.filter((e) => e[1] === "k").map((e) => e[0]);
+    const iv = kt
+      .slice(1)
+      .map((t, i) => t - kt[i])
+      .filter((d) => d > 0 && d < 2000)
+      .sort((a, b) => a - b);
+    const med = iv.length >= 100 ? iv[Math.floor(iv.length / 2)] : Infinity;
+    if (med < 55) {
+      flags.push({ code: "too_fast", message: `打鍵の間隔が、ふつうは約${med}ミリ秒です。人の指では難しい速さです。` });
+    } else if (chars >= 100 && ms > 0 && chars / (ms / 60_000) > 350) {
+      flags.push({ code: "too_fast", message: `打っている最中の速さが、1分あたり約${Math.round(chars / (ms / 60_000))}文字あります。` });
+    }
+  }
+
+  // 本文の変化の直前に、打鍵があるか（キーを押さずに文字だけが変わっていないか）
+  {
+    const changes = events.filter((e) => e[1] === "c" || e[1] === "t");
+    if (changes.length >= 100) {
+      const keyTimes = events.filter((e) => e[1] === "k").map((e) => e[0]);
+      let linked = 0;
+      let j = 0;
+      for (const e of changes) {
+        while (j < keyTimes.length && keyTimes[j] <= e[0]) j++;
+        // j-1 が直前の打鍵
+        if (j > 0 && e[0] - keyTimes[j - 1] <= 300) linked++;
+      }
+      const ratio = linked / changes.length;
+      if (ratio < (device === "mobile" ? 0.3 : 0.6)) {
+        flags.push({ code: "few_keys", message: `本文が変わった${changes.length}回のうち、直前に打鍵があったのは${Math.round(ratio * 100)}%だけです。` });
+      }
+    }
   }
 
   // ほかの画面を見ている間（戻る前）に入力がある

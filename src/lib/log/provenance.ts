@@ -35,7 +35,10 @@ export interface Provenance {
   at: Record<"undo" | "jump" | "predicted" | "mismatch" | "direct" | "retype", number[]>;
 }
 
-const KANA = /^[ぁ-ゟ゠-ヿー\s\p{P}a-zA-Z0-9]*$/u;
+// 変換前の読みに出てよい文字：ひらがな・カタカナ・長音・ローマ字の打ちかけ・句読点
+const KANA = /^[ぁ-ゟ゠-ヿーa-zA-Z'、。「」・！？!?,.-]*$/u;
+const KANJI = /[\u3400-\u9fff々〆]/gu;
+const KANA_CHAR = /[ぁ-ゟ゠-ヿ]/gu;
 const JA = /[぀-ヿ㐀-鿿]/u;
 const HIRA = /[ぁ-ゖ]/gu;
 
@@ -83,9 +86,10 @@ export function traceProvenance(events: readonly LogEvent[]): Provenance {
   let lastDeleted: { text: string; t: number } | null = null;
   let retypeBuf = "";
 
-  const apply = (from: number, len: number, text: string) => {
+  const apply = (from: number, len: number, text: string, uncommitted = false) => {
     const removed = doc.slice(from, from + len);
-    if (removed) graveyard += "\u0000" + removed;
+    // 確定していない変換候補は「本文にあった文字」に入れない（元に戻すで戻してよい文字ではない）
+    if (removed && !uncommitted) graveyard += "\u0000" + removed;
     doc = doc.slice(0, from) + text + doc.slice(from + len);
     return removed;
   };
@@ -113,7 +117,15 @@ export function traceProvenance(events: readonly LogEvent[]): Provenance {
         break;
       case "c": {
         const [, , from, len, inserted] = e;
-        apply(from, len, inserted);
+        const removedNow = apply(from, len, inserted, true);
+        // 漢字は、そこにあった読み（かな）を置き換えて出てくる。何もないところに漢字が増えるのはおかしい
+        const kIn = (inserted.match(KANJI) ?? []).length;
+        const kOut = (removedNow.match(KANJI) ?? []).length;
+        const kanaOut = (removedNow.match(KANA_CHAR) ?? []).length;
+        if (kIn - kOut > kanaOut) {
+          p.readingMismatch += kIn - kOut - kanaOut;
+          p.at.mismatch.push(t);
+        }
         if (!comp) comp = { reading: "", last: "", keys: keysSinceCommit, jumps: 0, converted: false, live: false, backs: 0, start: from, len: 0 };
         // 記録は差分だけのこともあるので、変換中の文字列は本文から組み立て直す
         const end = Math.max(comp.start + comp.len, from + len);
@@ -130,7 +142,7 @@ export function traceProvenance(events: readonly LogEvent[]): Provenance {
           if (comp.converted && grow > 0) comp.live = true;
           // 読みは打鍵ごとに1〜2文字ずつ伸びる（ローマ字の「n」や「っ」で2文字）
           if (KANA.test(comp.last) && grow > 2) comp.jumps += grow;
-          if ([...text].length >= [...comp.reading].length) comp.reading = text;
+          if (!comp.converted) comp.reading = text;
         }
         if (grow < 0 && KANA.test(text) && KANA.test(comp.last)) comp.backs++;
         comp.last = text;
@@ -158,7 +170,7 @@ export function traceProvenance(events: readonly LogEvent[]): Provenance {
           }
           // 読みより長い確定（漢字は読みより短くなるのがふつう）
           const excess = chars.length - Math.max(readLen, 1);
-          if (excess >= 3) {
+          if (excess >= 1) {
             p.predicted += excess;
             p.at.predicted.push(t);
           }
@@ -195,7 +207,8 @@ export function traceProvenance(events: readonly LogEvent[]): Provenance {
       }
       case "d": {
         const [, , from, len] = e;
-        const removed = apply(from, len, "");
+        const inComp = !!comp && from >= comp.start && from + len <= comp.start + comp.len;
+        const removed = apply(from, len, "", inComp);
         if (comp) {
           // 変換中の読みを消した
           comp.len = Math.max(0, comp.len - len);
