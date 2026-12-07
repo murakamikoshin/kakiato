@@ -67,6 +67,18 @@ Supabase 未設定でも、トップ・用途別ページ・料金・証明書�
 
 バッジとエンブレムの文字は、閲覧側のフォントに左右されないようにパスにしてある（`src/lib/badge-glyphs.ts`、Noto Serif CJK JP／SIL OFL）。文字を足すときは `scripts/extract-glyphs.py` の `CHARS` に足して再生成する。
 
+## アーティファクト版（β）
+
+サーバーなしで動く版を、Claude のアーティファクトとして公開している。記録・再生・分析・証明書・打ち方の比較は Next.js 版と同じコード（`src/lib`、`src/components`）を使い、保存先だけをアーティファクトのデータベースに置き換えている。
+
+```bash
+node artifact/build.mjs <アーティファクトのURL>   # artifact/dist/index.html を作る
+```
+
+- 書いたもの：`data/users/<id>/`（本人だけ）。閲覧のみで開いた人はブラウザ内（IndexedDB）に保存
+- 証明書：`certs/<id>/items/<番号>`、記録：`certlogs/<id>/items/<番号>-<n>`（誰でも読め、本人だけ書ける）
+- 検証はブラウザ内で行うため、Next.js 版のような「サーバー受信時刻との照合」はない
+
 ## しくみ
 
 ```

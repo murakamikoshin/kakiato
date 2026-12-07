@@ -1,0 +1,9 @@
+@import "../src/app/globals.css";
+@source "../src";
+@source "./";
+
+/* アーティファクト版はWebフォントで表示をそろえる */
+@theme {
+  --font-mincho: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+}
