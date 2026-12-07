@@ -1,1 +1,109 @@
-# kakiato
+# 書いた証（kaita-akashi）
+
+日本語の文章を書いた過程（入力・IME変換・削除・ペースト）を記録して、ログイン不要で見られる証明書（早送り再生と指標）を発行する Web アプリ。
+
+- Next.js 15（App Router）／Tailwind CSS 4／CodeMirror 6
+- Supabase（Auth・Postgres・Storage）
+- Stripe（Checkout・Customer Portal・Webhook）
+
+## セットアップ
+
+### 1. Supabase
+
+1. プロジェクトを作る。
+2. SQL Editor で `supabase/migrations/0001_init.sql` を実行する（テーブル・RLS・関数・`logs` バケットが作られる）。
+3. Authentication → Sign In / Providers で次を有効にする。
+   - **Allow anonymous sign-ins**（登録せずに書き始めるため）
+   - Email（マジックリンク）
+   - Google（任意。使う場合は Google Cloud で OAuth クライアントを作る）
+   - **Manual linking**（匿名ユーザーを Google に連携するため。Authentication → Settings）
+4. Authentication → URL Configuration
+   - Site URL：本番のURL
+   - Redirect URLs：`https://<本番>/auth/callback`、`http://localhost:3000/auth/callback`
+5. 匿名ユーザーの悪用を防ぐため、Authentication → Attack Protection で CAPTCHA（Turnstile）を有効にすることを推奨（有効にした場合は `signInAnonymously` に captchaToken を渡す対応が必要）。
+
+### 2. Stripe
+
+1. 商品「書いた証 Pro」を作り、価格「月額 480円（税込）」を作る。価格IDを `STRIPE_PRICE_PRO_MONTHLY` に設定。
+2. Webhook エンドポイント `https://<本番>/api/stripe/webhook` を作り、次のイベントを送るようにする。
+   `checkout.session.completed` / `customer.subscription.created` / `customer.subscription.updated` / `customer.subscription.deleted`
+3. Customer Portal を有効にする（解約・支払い方法の変更を許可）。
+
+### 3. 環境変数
+
+`.env.example` を `.env.local` にコピーして埋める。Vercel でも同じ値を設定する。
+
+| 変数 | 内容 |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase の Project URL と anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | service role key（サーバー専用。絶対に公開しない） |
+| `NEXT_PUBLIC_SITE_URL` | 本番のURL（Stripe の戻り先に使う） |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_PRO_MONTHLY` | Stripe |
+
+### 4. 起動
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm test         # 記録・再生・分析のテスト
+npm run build
+```
+
+Supabase 未設定でも、トップ・用途別ページ・料金・証明書の見本（/demo）・規約は表示できる。開発中は `/dev/writer` でサーバーなしのエディタを確認できる（本番では404）。
+
+### 5. 公開前に埋めるもの
+
+- `src/app/(site)/legal/tokushoho/page.tsx` の［運営者の氏名］［問い合わせ用のメールアドレス］
+- 利用規約・プライバシーポリシーの文面確認（専門家のチェックを推奨）
+
+## しくみ
+
+```
+執筆画面（CodeMirror）
+  └ Recorder：入力・IME・削除・ペースト・打鍵・離席を LogEvent に
+      └ ChunkQueue：IndexedDB に保存 → 5秒ごとに POST /api/chunks
+                                         └ log_chunks（seq 連番・受信時刻つき）
+公開（Server Action）
+  └ チャンクを結合 → 検証（連番・時刻・再生一致）→ 指標とフラグを計算
+      → gzip して Storage の logs/{slug}.json.gz → documents を公開状態に → チャンク削除
+証明書 /c/[slug]
+  └ get_certificate(slug) で数字を取得、ログはブラウザで展開して再生
+```
+
+### ログ形式
+
+`src/lib/log/types.ts` に定義。先頭が記録開始（ドキュメント作成時刻）からのミリ秒、2番目が種類。
+
+| 種類 | 形式 | 意味 |
+|---|---|---|
+| t | `[t,"t",from,del,text]` | キーボード入力 |
+| c | `[t,"c",from,del,text]` | IME変換中の本文変更 |
+| m | `[t,"m",text,durMs,conversions]` | IME確定 |
+| p | `[t,"p",from,del,text,quote]` | ペースト（quote=1は引用） |
+| o | `[t,"o",from,del,text]` | ドロップ |
+| d | `[t,"d",from,del]` | 削除 |
+| u | `[t,"u",from,del,text]` | 元に戻す・やり直し |
+| x | `[t,"x",from,del,text,kind]` | 通常と異なる入力（拡張機能・音声入力など） |
+| k | `[t,"k"]` | 打鍵（キーの中身は記録しない） |
+| y / z | `[t,"y",len]` | コピー / 切り取り |
+| b / f | `[t,"b"]` | タブを離れた / 戻った |
+
+### 不正対策
+
+- 指標とフラグはすべてサーバーで生ログから計算する（`src/lib/log/analyze.ts`）。
+- 公開を止める検証：連番の抜け、イベント形式、時刻の逆行、**記録上の時刻がサーバー受信時刻より進んでいる（未来の記録）**、再生結果と本文の不一致。
+- 注意フラグ（証明書に表示）：大きなペースト、ペースト比率、通常と異なる入力、離席直後の一気入力、打鍵数に合わない入力、機械的な打鍵リズム、書き直しがほぼない長文、公開直前の一括送信。
+- 公開後はトリガーで本文・記録を変更不可。ログの SHA-256 を表示し、生ログをダウンロード可能。
+
+## ディレクトリ
+
+```
+src/app/(site)/       トップ・用途別・料金・見本・ログイン・一覧・設定・規約
+src/app/write/[id]/   執筆画面
+src/app/c/[slug]/     証明書・OGP画像・バッジ
+src/app/actions/      Server Actions（ドキュメント・アカウント）
+src/app/api/          記録の受け付け・Stripe Webhook
+src/components/       画面部品（timelapse・certificate・writer など）
+src/lib/log/          記録・再生・分析・送信キュー・見本ログ
+supabase/migrations/  スキーマ
+```

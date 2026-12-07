@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/*
+  デザイントークン
+  - 紙（paper）は少し緑がかったグレー。原稿用紙の罫線色（緑青）をアクセントに使う。
+  - 見出しと本文の執筆面は明朝、UIはゴシック。
+*/
+@theme {
+  --color-paper: #f4f5f1;
+  --color-sheet: #ffffff;
+  --color-ink: #1e2533;
+  --color-ink-2: #4a5262;
+  --color-ink-3: #7a8190;
+  --color-line: #dadDd6;
+  --color-line-strong: #c3c7bf;
+  --color-rokusho: #2f6f62;
+  --color-rokusho-deep: #245a4f;
+  --color-rokusho-soft: #e3eeea;
+  --color-rokusho-rule: #b8d3ca;
+  --color-caution: #8a5a12;
+  --color-caution-soft: #f6eedc;
+  --color-danger: #a23b3b;
+  --color-danger-soft: #f7e6e4;
+
+  --font-mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+
+  --text-display: 2.75rem;
+  --text-display--line-height: 1.25;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.4;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    line-height: 1.75;
+    font-feature-settings: "palt" 0;
+  }
+  ::selection {
+    background: var(--color-rokusho-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-rokusho);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 原稿用紙のマス目。--cols で列数を変える */
+  .genko-wrap {
+    container-type: inline-size;
+  }
+  .genko {
+    --cols: 20;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    border-top: 1px solid var(--color-rokusho-rule);
+    border-left: 1px solid var(--color-rokusho-rule);
+    background: var(--color-sheet);
+  }
+  .genko > span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    font-family: var(--font-mincho);
+    font-size: calc(100cqi / var(--cols) * 0.6);
+    line-height: 1;
+    border-right: 1px solid var(--color-rokusho-rule);
+    border-bottom: 1px solid var(--color-rokusho-rule);
+    color: var(--color-ink);
+  }
+  .genko > span[data-composing] {
+    text-decoration: underline;
+    text-decoration-color: var(--color-rokusho);
+    text-underline-offset: 3px;
+    color: var(--color-ink-2);
+  }
+  .genko > span[data-paste] {
+    background: var(--color-caution-soft);
+  }
+  .genko > span[data-caret]::after {
+    content: "";
+    width: 2px;
+    height: 70%;
+    background: var(--color-rokusho);
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .kaita-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.15em;
+    margin: 0 -1px;
+    vertical-align: -0.2em;
+    background: var(--color-rokusho);
+    animation: caret 1s steps(1) infinite;
+  }
+
+}

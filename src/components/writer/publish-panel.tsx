@@ -1,0 +1,283 @@
+"use client";
+
+import { Check, Copy, ExternalLink, TriangleAlert, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { previewPublish, publishDocument, type PublishPreview } from "@/app/actions/documents";
+import { formatDuration, num } from "@/lib/format";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { AccountLink } from "./account-link";
+
+type State =
+  | { kind: "checking" }
+  | { kind: "preview"; data: Extract<PublishPreview, { ok: true }> }
+  | { kind: "error"; errors: string[]; quota?: boolean }
+  | { kind: "done"; slug: string };
+
+export function PublishPanel({
+  docId,
+  title: initialTitle,
+  isAnonymous,
+  getText,
+  flush,
+  onClose,
+}: {
+  docId: string;
+  title: string;
+  isAnonymous: boolean;
+  getText: () => string;
+  flush: () => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const [state, setState] = useState<State>({ kind: "checking" });
+  const [title, setTitle] = useState(initialTitle);
+  const [showContent, setShowContent] = useState(true);
+  const [pending, start] = useTransition();
+  const dialog = useRef<HTMLDivElement>(null);
+
+  const check = async () => {
+    setState({ kind: "checking" });
+    const sent = await flush();
+    if (!sent) {
+      setState({ kind: "error", errors: ["記録をまだ送れていません。通信の状態を確認して、もう一度お試しください。"] });
+      return;
+    }
+    const res = await previewPublish(docId, getText());
+    setState(res.ok ? { kind: "preview", data: res } : { kind: "error", errors: res.errors, quota: res.quota });
+  };
+
+  useEffect(() => {
+    void check();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && state.kind !== "done" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const publish = () =>
+    start(async () => {
+      const res = await publishDocument(docId, { title, showContent, expected: getText() });
+      if (res.ok) setState({ kind: "done", slug: res.slug });
+      else setState({ kind: "error", errors: res.errors, quota: res.quota });
+    });
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30 sm:items-center sm:p-6">
+      <div
+        ref={dialog}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="publish-title"
+        className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-xl bg-sheet shadow-xl outline-none sm:rounded-xl"
+      >
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <h2 id="publish-title" className="font-mincho text-lg font-semibold">
+            {state.kind === "done" ? "公開しました" : "証明書を公開する"}
+          </h2>
+          {state.kind !== "done" && (
+            <button type="button" onClick={onClose} className="rounded-md p-1.5 text-ink-2 hover:bg-ink/5" aria-label="閉じる">
+              <X size={20} />
+            </button>
+          )}
+        </div>
+
+        <div className="px-6 py-6">
+          {state.kind === "checking" && (
+            <p className="py-10 text-center text-ink-2" role="status">
+              記録を確認しています
+            </p>
+          )}
+
+          {state.kind === "error" && (
+            <div>
+              <ul className="space-y-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+                {state.errors.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+              <div className="mt-6 flex flex-wrap justify-end gap-3">
+                {state.quota ? (
+                  <ButtonLink href="/pricing">Proにする（月480円）</ButtonLink>
+                ) : (
+                  <Button onClick={() => void check()}>もう一度確認する</Button>
+                )}
+                <Button variant="secondary" onClick={onClose}>
+                  閉じる
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {state.kind === "preview" && (
+            <Preview
+              data={state.data}
+              title={title}
+              setTitle={setTitle}
+              showContent={showContent}
+              setShowContent={setShowContent}
+              isAnonymous={isAnonymous || state.data.needsAccount}
+              docId={docId}
+              pending={pending}
+              onPublish={publish}
+            />
+          )}
+
+          {state.kind === "done" && <Done slug={state.slug} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Preview({
+  data,
+  title,
+  setTitle,
+  showContent,
+  setShowContent,
+  isAnonymous,
+  docId,
+  pending,
+  onPublish,
+}: {
+  data: Extract<PublishPreview, { ok: true }>;
+  title: string;
+  setTitle: (v: string) => void;
+  showContent: boolean;
+  setShowContent: (v: boolean) => void;
+  isAnonymous: boolean;
+  docId: string;
+  pending: boolean;
+  onPublish: () => void;
+}) {
+  const m = data.metrics;
+  return (
+    <div>
+      <p className="text-sm text-ink-2">証明書には次の内容が載ります。公開すると、本文も記録も変更できなくなります。</p>
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-line py-4 text-sm">
+        {[
+          ["文字数", `${num(m.charCount)}文字`],
+          ["実際に書いていた時間", formatDuration(m.activeMs)],
+          ["変換して確定した回数", `${num(m.imeCommits)}回`],
+          ["ペースト", `${m.pasteCount}回`],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-ink-3">{k}</dt>
+            <dd className="tnum font-mincho text-lg">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {data.flags.length > 0 && (
+        <div className="mt-4 rounded-md border border-caution/30 bg-caution-soft px-4 py-3 text-sm">
+          <p className="flex items-center gap-2 font-medium text-caution">
+            <TriangleAlert size={16} aria-hidden="true" />
+            証明書に「確認してほしい点」として表示されます
+          </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink">
+            {data.flags.map((f) => (
+              <li key={f.code}>{f.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="mt-6 space-y-4">
+        <label className="block">
+          <span className="text-sm font-medium">タイトル</span>
+          <input
+            value={title}
+            maxLength={120}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="無題"
+            className="mt-1.5 h-11 w-full rounded-md border border-line-strong bg-sheet px-3 font-mincho outline-none focus:border-rokusho"
+          />
+        </label>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            checked={showContent}
+            onChange={(e) => setShowContent(e.target.checked)}
+            className="mt-1 h-4 w-4 accent-rokusho"
+          />
+          <span>
+            <span className="text-sm font-medium">本文を証明書に載せる</span>
+            <span className="block text-sm text-ink-2">外すと、本文は●で伏せて、書き方と数字だけを見せます。納品前の原稿などに。</span>
+          </span>
+        </label>
+      </div>
+
+      {data.remaining !== null && (
+        <p className="mt-5 text-sm text-ink-2">
+          無料プランで今月公開できるのは、あと{data.remaining}件です。
+          {data.remaining === 0 && (
+            <Link href="/pricing" className="ml-1 text-rokusho underline underline-offset-4">
+              Proにする
+            </Link>
+          )}
+        </p>
+      )}
+
+      {isAnonymous ? (
+        <AccountLink docId={docId} />
+      ) : (
+        <div className="mt-6 flex justify-end">
+          <Button size="lg" onClick={onPublish} disabled={pending || data.remaining === 0}>
+            {pending ? "公開しています" : "公開する"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div>
+      <span className="text-sm font-medium">{label}</span>
+      <div className="mt-1.5 flex gap-2">
+        <input readOnly value={value} onFocus={(e) => e.target.select()} className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-paper px-3 text-sm" />
+        <Button
+          variant="secondary"
+          onClick={async () => {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }}
+          aria-label={`${label}をコピー`}
+        >
+          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {copied ? "コピーしました" : "コピー"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Done({ slug }: { slug: string }) {
+  const url = `${window.location.origin}/c/${slug}`;
+  const badge = `<a href="${url}"><img src="${url}/badge.svg" alt="書いた証 執筆記録" height="28"></a>`;
+  return (
+    <div className="space-y-5">
+      <p className="text-ink-2">証明書を発行しました。URLを渡せば、誰でもログインなしで見られます。</p>
+      <CopyField label="証明書のURL" value={url} />
+      <CopyField label="バッジ（ブログやサイトに貼るHTML）" value={badge} />
+      <div className="flex flex-wrap justify-end gap-3 pt-2">
+        <ButtonLink href="/dashboard" variant="secondary">
+          一覧に戻る
+        </ButtonLink>
+        <a href={`/c/${slug}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-md bg-rokusho px-4 text-sm font-medium text-white hover:bg-rokusho-deep">
+          証明書を開く
+          <ExternalLink size={16} aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  );
+}
