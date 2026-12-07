@@ -70,12 +70,12 @@ function Hero({ cta, freeNote }: { cta: ReactNode; freeNote: string }) {
             {freeNote}
           </p>
           <h1 className="mt-6 text-[2rem] font-black leading-[1.3] tracking-[-0.02em] text-ink [font-feature-settings:'palt'] sm:text-[2.75rem] lg:text-[3.25rem]">
-            <span className="inline-block">AIを使っていない</span>
-            <span className="inline-block">証拠を残せる</span>
-            <span className="inline-block">執筆エディタ</span>
+            <span className="inline-block">AIを使わずに</span>
+            <span className="inline-block">書いた文章に、</span>
+            <span className="inline-block">証明書を発行</span>
           </h1>
           <p className="mt-6 max-w-[32rem] text-[1.0625rem] leading-[1.95] text-ink-2">
-            書いている間の入力・変換・書き直しを自動で記録します。書き終えたら証明書のURLを発行。読む人は、白紙から完成までを再生して確かめられます。
+            カキアトで書くと、入力・変換・書き直しが自動で記録されます。書き終えたら証明書のURLを発行。読む人は、白紙から完成までを再生して確かめられます。
           </p>
           <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap sm:items-center [&>*]:w-full sm:[&>*]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
             {cta}
