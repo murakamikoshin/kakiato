@@ -74,7 +74,10 @@ export class Recorder {
 
   /** 記録を始めたときに一度だけ呼ぶ。自動操作の兆候を残す */
   start() {
-    if (typeof navigator !== "undefined" && navigator.webdriver) this.emit([this.now(), "a", "webdriver"]);
+    const t = this.now();
+    const mobile = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    this.emit([t, "s", mobile ? "mobile" : "pc"]);
+    if (typeof navigator !== "undefined" && navigator.webdriver) this.emit([t, "a", "webdriver"]);
   }
 
   extension(): Extension {

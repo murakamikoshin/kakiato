@@ -24,6 +24,7 @@ interface Row {
   char_count: number;
   key_interval_cv: number | null;
   flags: Flag[];
+  habit_match: CertificateData["habitMatch"];
   log_path: string;
   log_sha256: string;
   published_at: string;
@@ -57,6 +58,7 @@ export const getCertificate = cache(async (slug: string): Promise<CertificateDat
       keyIntervalCv: r.key_interval_cv,
     },
     flags: r.flags ?? [],
+    habitMatch: r.habit_match ?? null,
     publishedAt: r.published_at,
     sha256: r.log_sha256,
     logUrl: `${env.supabaseUrl}/storage/v1/object/public/logs/${r.log_path}`,

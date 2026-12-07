@@ -18,6 +18,7 @@
  *   [t, "z", len]                       切り取り（本文の削除は別に "d" で入る）
  *   [t, "b"] / [t, "f"]                 タブを離れた / 戻った
  *   [t, "a", signal]                    自動操作の兆候（例：navigator.webdriver）
+ *   [t, "s", device]                    書き始めた端末の種類（"pc" | "mobile"）
  */
 export type ChangeOp = "t" | "c" | "p" | "o" | "d" | "u" | "x";
 
@@ -36,9 +37,10 @@ export type CutEvent = [number, "z", number];
 export type BlurEvent = [number, "b"];
 export type FocusEvent = [number, "f"];
 export type AutomationEvent = [number, "a", string];
+export type SessionEvent = [number, "s", string];
 
 export type ChangeEvent = TypeEvent | ComposeEvent | PasteEvent | DropEvent | DeleteEvent | UndoEvent | OtherEvent;
-export type LogEvent = ChangeEvent | KeyEvent | CommitEvent | CopyEvent | CutEvent | BlurEvent | FocusEvent | AutomationEvent;
+export type LogEvent = ChangeEvent | KeyEvent | CommitEvent | CopyEvent | CutEvent | BlurEvent | FocusEvent | AutomationEvent | SessionEvent;
 
 export const CHANGE_OPS: ReadonlySet<string> = new Set(["t", "c", "p", "o", "d", "u", "x"]);
 
@@ -62,7 +64,8 @@ export type FlagCode =
   | "bulk_upload"
   | "no_ime_japanese"
   | "automation"
-  | "copy_pattern";
+  | "copy_pattern"
+  | "habit_mismatch";
 
 export interface Flag {
   code: FlagCode;

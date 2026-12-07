@@ -43,7 +43,11 @@ export async function updateProfile(_: unknown, form: FormData): Promise<{ ok: b
   if (!data.user) return { ok: false, message: "ログインが切れました。" };
   const displayName = String(form.get("display_name") ?? "").trim().slice(0, 40) || null;
   const useCase = getUseCase(String(form.get("use_case") ?? ""))?.id ?? null;
-  const { error } = await supabase.from("profiles").update({ display_name: displayName, use_case: useCase }).eq("id", data.user.id);
+  const habitOptIn = form.get("habit_opt_in") === "on";
+  const { error } = await supabase
+    .from("profiles")
+    .update({ display_name: displayName, use_case: useCase, habit_opt_in: habitOptIn })
+    .eq("id", data.user.id);
   if (error) return { ok: false, message: "保存できませんでした。" };
   revalidatePath("/settings");
   return { ok: true, message: "保存しました。" };

@@ -7,6 +7,8 @@ create table public.profiles (
   display_name text check (char_length(display_name) <= 40),
   use_case text check (use_case in ('novel','writer','essay','contest','exam','all')),
   plan text not null default 'free' check (plan in ('free','pro')),
+  -- 打ち方の癖を記録して過去の自分と比べる（本人が有効にした場合のみ。Pro）
+  habit_opt_in boolean not null default false,
   stripe_customer_id text unique,
   stripe_subscription_id text,
   plan_period_end timestamptz,
@@ -43,6 +45,9 @@ create table public.documents (
   char_count int,
   key_interval_cv real,
   flags jsonb not null default '[]',
+  device text check (device in ('pc','mobile')),
+  habit jsonb,          -- 打ち方の癖（集計値のみ）。有効にした人だけ保存
+  habit_match jsonb,    -- 過去の自分との近さ {score,label,n,device}
   log_path text,
   log_sha256 text,
   published_at timestamptz,
@@ -60,6 +65,7 @@ begin
      new.content is distinct from old.content or
      new.log_sha256 is distinct from old.log_sha256 or
      new.flags is distinct from old.flags or
+     new.habit_match is distinct from old.habit_match or
      new.char_count is distinct from old.char_count or
      new.published_at is distinct from old.published_at or
      new.public_slug is distinct from old.public_slug) then
@@ -113,7 +119,7 @@ create policy "本人のプロフィールを読む" on public.profiles for sele
 create policy "本人のプロフィールを更新" on public.profiles for update using (auth.uid() = id);
 -- plan と Stripe 関連は列の権限で守る（更新できるのは表示名と用途だけ）
 revoke update on public.profiles from authenticated, anon;
-grant update (display_name, use_case) on public.profiles to authenticated;
+grant update (display_name, use_case, habit_opt_in) on public.profiles to authenticated;
 
 create policy "本人のドキュメントを読む" on public.documents for select using (auth.uid() = user_id);
 create policy "ドキュメントを作る" on public.documents for insert with check (auth.uid() = user_id and status = 'draft');
@@ -136,7 +142,7 @@ returns table (
   total_ms int, active_ms int, away_ms int,
   keystrokes int, ime_commits int, ime_reconverts int, delete_count int,
   paste_count int, paste_chars int, quote_chars int, char_count int,
-  key_interval_cv real, flags jsonb,
+  key_interval_cv real, flags jsonb, habit_match jsonb,
   log_path text, log_sha256 text, published_at timestamptz, plan text
 )
 language sql stable security definer set search_path = '' as $$
@@ -147,7 +153,7 @@ language sql stable security definer set search_path = '' as $$
          d.total_ms, d.active_ms, d.away_ms,
          d.keystrokes, d.ime_commits, d.ime_reconverts, d.delete_count,
          d.paste_count, d.paste_chars, d.quote_chars, d.char_count,
-         d.key_interval_cv, d.flags,
+         d.key_interval_cv, d.flags, d.habit_match,
          d.log_path, d.log_sha256, d.published_at, p.plan
   from public.documents d
   join public.profiles p on p.id = d.user_id

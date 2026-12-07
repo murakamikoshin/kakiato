@@ -167,6 +167,7 @@ function Preview({
           ["実際に書いていた時間", formatDuration(m.activeMs)],
           ["変換して確定した回数", `${num(m.imeCommits)}回`],
           ["ペースト", `${m.pasteCount}回`],
+          ...(data.habitMatch ? [["普段の打ち方との近さ", `${data.habitMatch.label}（${data.habitMatch.score}）`]] : []),
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-ink-3">{k}</dt>

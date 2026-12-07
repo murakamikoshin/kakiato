@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { verifyChunks, type ChunkRow } from "@/lib/log/analyze";
-import type { Flag, Metrics } from "@/lib/log/types";
+import { compareHabit, computeHabit, deviceOf, type Habit, type HabitMatch } from "@/lib/log/habit";
+import type { Flag, LogEvent, Metrics } from "@/lib/log/types";
 import { FREE_MONTHLY_PUBLISH_LIMIT, startOfMonthJst } from "@/lib/plans";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getUseCase } from "@/lib/usecases";
@@ -40,7 +41,7 @@ export async function saveDraft(id: string, title: string, content: string) {
 }
 
 export type PublishPreview =
-  | { ok: true; metrics: Metrics; flags: Flag[]; remaining: number | null; needsAccount: boolean }
+  | { ok: true; metrics: Metrics; flags: Flag[]; remaining: number | null; needsAccount: boolean; habitMatch: (HabitMatch & { device: string }) | null }
   | { ok: false; errors: string[]; needsAccount?: boolean; quota?: boolean };
 
 async function loadForPublish(id: string) {
@@ -55,7 +56,7 @@ async function loadForPublish(id: string) {
     .maybeSingle();
   if (!doc || doc.user_id !== auth.user.id || doc.deleted_at) return { error: "ドキュメントが見つかりません。" } as const;
   if (doc.status !== "draft") return { error: "このドキュメントはすでに公開しています。" } as const;
-  const { data: profile } = await admin.from("profiles").select("plan").eq("id", auth.user.id).single();
+  const { data: profile } = await admin.from("profiles").select("plan, habit_opt_in").eq("id", auth.user.id).single();
   let remaining: number | null = null;
   if (profile?.plan !== "pro") {
     const { count } = await admin
@@ -70,7 +71,37 @@ async function loadForPublish(id: string) {
     .select("seq, events, client_t_end, received_at")
     .eq("document_id", id)
     .order("seq");
-  return { user: auth.user, admin, doc, remaining, chunks: (chunks ?? []) as ChunkRow[] } as const;
+  const habitOn = profile?.plan === "pro" && Boolean(profile?.habit_opt_in);
+  return { user: auth.user, admin, doc, remaining, habitOn, chunks: (chunks ?? []) as ChunkRow[] } as const;
+}
+
+/** 打ち方の癖を計算し、同じ端末の過去の公開記録と比べる */
+async function habitFor(
+  ctx: { admin: ReturnType<typeof createAdminClient>; user: { id: string }; habitOn: boolean },
+  events: LogEvent[],
+  charCount: number,
+) {
+  const device = deviceOf(events);
+  if (!ctx.habitOn || !device) return { device, habit: null as Habit | null, match: null as (HabitMatch & { device: string }) | null };
+  const habit = computeHabit(events, charCount);
+  if (!habit) return { device, habit, match: null };
+  const { data: past } = await ctx.admin
+    .from("documents")
+    .select("habit")
+    .eq("user_id", ctx.user.id)
+    .eq("device", device)
+    .not("habit", "is", null)
+    .not("published_at", "is", null)
+    .order("published_at", { ascending: false })
+    .limit(10);
+  const m = compareHabit(habit, (past ?? []).map((p) => p.habit as Habit));
+  return { device, habit, match: m ? { ...m, device } : null };
+}
+
+function habitFlag(match: HabitMatch | null): Flag[] {
+  return match?.label === "違う"
+    ? [{ code: "habit_mismatch", message: `この書き手の普段の打ち方（過去${match.n}件）と大きく違います。` }]
+    : [];
 }
 
 /** 公開前の確認（保存はしない） */
@@ -79,12 +110,14 @@ export async function previewPublish(id: string, expected: string): Promise<Publ
   if ("error" in ctx) return { ok: false, errors: [ctx.error!] };
   const v = verifyChunks(ctx.chunks, expected, Date.parse(ctx.doc.created_at));
   if (!v.ok || !v.analysis) return { ok: false, errors: v.errors };
+  const h = await habitFor(ctx, v.events, v.analysis.metrics.charCount);
   return {
     ok: true,
     metrics: v.analysis.metrics,
-    flags: v.analysis.flags,
+    flags: [...v.analysis.flags, ...habitFlag(h.match)],
     remaining: ctx.remaining,
     needsAccount: Boolean(ctx.user.is_anonymous),
+    habitMatch: h.match,
   };
 }
 
@@ -101,7 +134,9 @@ export async function publishDocument(
 
   const v = verifyChunks(ctx.chunks, input.expected, Date.parse(ctx.doc.created_at));
   if (!v.ok || !v.analysis) return { ok: false, errors: v.errors };
-  const { metrics, flags, text } = v.analysis;
+  const { metrics, text } = v.analysis;
+  const h = await habitFor(ctx, v.events, metrics.charCount);
+  const flags = [...v.analysis.flags, ...habitFlag(h.match)];
 
   const json = JSON.stringify(v.events);
   const sha256 = createHash("sha256").update(json).digest("hex");
@@ -134,6 +169,9 @@ export async function publishDocument(
       char_count: metrics.charCount,
       key_interval_cv: metrics.keyIntervalCv,
       flags,
+      device: h.device,
+      habit: h.habit,
+      habit_match: h.match,
       log_path: path,
       log_sha256: sha256,
     })

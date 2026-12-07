@@ -7,7 +7,7 @@ import { USE_CASES } from "@/lib/usecases";
 
 const field = "mt-1.5 h-11 w-full max-w-sm rounded-md border border-line-strong bg-sheet px-3 outline-none focus:border-rokusho";
 
-export function ProfileForm({ displayName, useCase }: { displayName: string; useCase: string }) {
+export function ProfileForm({ displayName, useCase, habitOptIn, pro }: { displayName: string; useCase: string; habitOptIn: boolean; pro: boolean }) {
   const [state, action, pending] = useActionState(updateProfile, null);
   return (
     <form action={action} className="space-y-5">
@@ -26,6 +26,15 @@ export function ProfileForm({ displayName, useCase }: { displayName: string; use
             </option>
           ))}
         </select>
+      </label>
+      <label className="flex max-w-lg items-start gap-3">
+        <input type="checkbox" name="habit_opt_in" defaultChecked={habitOptIn} disabled={!pro} className="mt-1 h-4 w-4 accent-rokusho" />
+        <span>
+          <span className="text-sm font-medium">普段の打ち方と比べる{!pro && "（Pro）"}</span>
+          <span className="block text-sm leading-relaxed text-ink-2">
+            打つ速さや直し方の傾向を保存し、公開のたびに過去の自分（同じ端末の種類、3件以上）と比べて証明書に載せます。キーの中身は保存しません。
+          </span>
+        </span>
       </label>
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={pending}>

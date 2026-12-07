@@ -28,7 +28,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   if (auth.user.is_anonymous) redirect("/login?next=/settings");
   const { data: p } = await supabase
     .from("profiles")
-    .select("display_name, use_case, plan, plan_period_end, stripe_customer_id")
+    .select("display_name, use_case, plan, plan_period_end, stripe_customer_id, habit_opt_in")
     .eq("id", auth.user.id)
     .single();
   const { upgraded } = await searchParams;
@@ -43,7 +43,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       )}
       <div className="mt-8">
         <Section title="プロフィール">
-          <ProfileForm displayName={p?.display_name ?? ""} useCase={p?.use_case ?? ""} />
+          <ProfileForm
+            displayName={p?.display_name ?? ""}
+            useCase={p?.use_case ?? ""}
+            habitOptIn={Boolean(p?.habit_opt_in)}
+            pro={p?.plan === "pro"}
+          />
         </Section>
         <Section title="プラン">
           {p?.plan === "pro" ? (

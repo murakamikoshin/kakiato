@@ -1,6 +1,7 @@
 import { CircleCheck, Download, ImageDown, TriangleAlert } from "lucide-react";
 import { emblem } from "@/lib/badge";
 import Link from "next/link";
+import type { HabitMatch } from "@/lib/log/habit";
 import type { Flag, Metrics } from "@/lib/log/types";
 import { formatDate, formatDuration, genkoSheets, num } from "@/lib/format";
 import { CertificatePlayer } from "./certificate-player";
@@ -20,6 +21,8 @@ export interface CertificateData {
   logUrl?: string;
   events?: LogEvent[];
   watermark: boolean;
+  /** 過去の自分の打ち方との近さ（書き手が有効にした場合のみ） */
+  habitMatch?: (HabitMatch & { device: string }) | null;
   /** 証明書カード（PNG）のURL */
   cardUrl?: string;
 }
@@ -129,6 +132,13 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           <Row label="削除した回数" value={`${num(m.deleteCount)}回`} note="" />
           <Row label="ペースト" value={`${m.pasteCount}回`} note={m.pasteCount ? `計${num(m.pasteChars)}文字` : ""} />
           {m.quoteChars > 0 && <Row label="引用として貼り付け" value={`${num(m.quoteChars)}文字`} note="書き手が引用と明示したもの" />}
+          {data.habitMatch && (
+            <Row
+              label="普段の打ち方との近さ"
+              value={`${data.habitMatch.label}（${data.habitMatch.score}）`}
+              note={`同じ書き手の過去${data.habitMatch.n}件（${data.habitMatch.device === "mobile" ? "スマホ" : "パソコン"}）と、打つ速さや直し方を比較`}
+            />
+          )}
           <Row label="文字数" value={`${num(m.charCount)}文字`} note={`空白・改行を除く。原稿用紙約${genkoSheets(m.charCount)}枚`} />
         </dl>
       </section>

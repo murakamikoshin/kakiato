@@ -31,6 +31,8 @@ export function isValidEvent(v: unknown): v is LogEvent {
       return v.length === 3 && int(v[2]);
     case "a":
       return v.length === 3 && typeof v[2] === "string" && v[2].length <= 40;
+    case "s":
+      return v.length === 3 && (v[2] === "pc" || v[2] === "mobile");
     default:
       return false;
   }
