@@ -53,7 +53,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     id: "contest",
-    label: "コンテストを主催する",
+    label: "コンテスト主催",
     hint: "応募作の書き方をまとめて確認",
     side: "org",
     available: false,

@@ -12,6 +12,7 @@ import { USE_CASES, getUseCase, type UseCaseId } from "@/lib/usecases";
 import Privacy from "@/app/(site)/legal/privacy/page";
 import Terms from "@/app/(site)/legal/terms/page";
 import { renderCardPng } from "./card";
+import { UseCaseTiles } from "@/components/home/use-case-tiles";
 import { ARTIFACT_URL } from "./env";
 import { certHash, getDownloads, getStore, newId, parseCertKey, type Cert, type Draft, type Profile, type Store } from "./store";
 import { Writer } from "./writer";
@@ -182,7 +183,7 @@ const STEPS = [
 function Home({ start }: { start: (u?: string | null) => void }) {
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 md:grid-cols-[1fr_auto] md:gap-16 md:pt-20">
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] md:gap-14 md:pt-16">
         <div className="max-w-xl">
           <h1 className="font-mincho text-[2.25rem] font-semibold leading-[1.35] tracking-[0.02em] sm:text-display">
             書いた跡ごと、
@@ -192,7 +193,11 @@ function Home({ start }: { start: (u?: string | null) => void }) {
           <p className="mt-6 text-[1.0625rem] leading-[1.95] text-ink-2">
             入力・変換・書き直しを記録して、白紙から完成までを再生できる証明書にします。
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <h2 id="use" className="mt-10 scroll-mt-20 text-sm font-medium text-ink-2">何に使いますか</h2>
+          <div className="mt-3">
+            <Picker />
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button size="lg" onClick={() => start()}>
               登録せずに書き始める
             </Button>
@@ -204,15 +209,6 @@ function Home({ start }: { start: (u?: string | null) => void }) {
         </div>
         <div className="w-full max-w-[32rem] justify-self-center overflow-hidden md:justify-self-end">
           <HeroReplay />
-        </div>
-      </section>
-
-      <section id="use" className="border-t border-line bg-sheet/50">
-        <div className="mx-auto max-w-6xl px-5 py-16">
-          <h2 className="font-mincho text-title font-semibold">何に使いますか</h2>
-          <div className="mt-8">
-            <Picker />
-          </div>
         </div>
       </section>
 
@@ -300,33 +296,14 @@ function Home({ start }: { start: (u?: string | null) => void }) {
 }
 
 function Picker() {
-  const writer = USE_CASES.filter((u) => u.side === "writer");
-  const org = USE_CASES.filter((u) => u.side === "org");
-  const Item = ({ id, label, hint, available }: (typeof USE_CASES)[number]) => (
-    <li>
-      <a href={`#for-${id}`} className="group flex w-full items-center gap-4 border-t border-line py-4 text-left hover:bg-sheet/60 sm:px-2">
-        <span className="flex-1">
-          <span className="flex items-center gap-2 text-[1.0625rem] font-medium text-ink">
-            {label}
-            {!available && <span className="rounded-sm bg-ink/5 px-1.5 py-0.5 text-xs font-normal text-ink-2">準備中</span>}
-          </span>
-          <span className="mt-0.5 block text-sm text-ink-2">{hint}</span>
-        </span>
-        <ChevronRight size={18} className="text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-rokusho" aria-hidden="true" />
-      </a>
-    </li>
-  );
   return (
-    <div className="grid gap-10 md:grid-cols-2">
-      <div>
-        <h3 className="text-sm font-medium text-ink-2">自分の文章に使う</h3>
-        <ul className="mt-2 border-b border-line">{writer.map((u) => <Item key={u.id} {...u} />)}</ul>
-      </div>
-      <div>
-        <h3 className="text-sm font-medium text-ink-2">提出してもらう側として使う</h3>
-        <ul className="mt-2 border-b border-line">{org.map((u) => <Item key={u.id} {...u} />)}</ul>
-      </div>
-    </div>
+    <UseCaseTiles
+      wrap={(id, className, children) => (
+        <a href={`#for-${id}`} className={className}>
+          {children}
+        </a>
+      )}
+    />
   );
 }
 
