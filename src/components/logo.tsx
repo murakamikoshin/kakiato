@@ -13,7 +13,7 @@ export function LogoMark({ size = 28 }: { size?: number }) {
 
 export function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2.5 text-ink" aria-label="カキアト トップへ">
+    <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-ink" aria-label="カキアト トップへ">
       <LogoMark />
       <span className="font-mincho text-[1.125rem] font-semibold tracking-[0.12em]">カキアト</span>
     </Link>

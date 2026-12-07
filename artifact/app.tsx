@@ -136,18 +136,21 @@ function Header({ start }: { start: (u?: string | null) => void }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Logo />
         <nav className="flex items-center gap-1 text-sm sm:gap-2" aria-label="メインメニュー">
-          <a href="#demo" className="hidden rounded-md px-3 py-2 font-medium text-ink-2 hover:text-ink sm:block">
+          <a href="#home" onClick={() => setTimeout(() => document.getElementById("use")?.scrollIntoView(), 0)} className="hidden whitespace-nowrap rounded-md px-2.5 py-2 font-medium text-ink-2 hover:text-ink sm:px-3 md:block">
+            用途
+          </a>
+          <a href="#demo" className="hidden whitespace-nowrap rounded-md px-2.5 py-2 font-medium text-ink-2 hover:text-ink sm:px-3 sm:block">
             証明書の見本
           </a>
-          <a href="#pricing" className="hidden rounded-md px-3 py-2 font-medium text-ink-2 hover:text-ink sm:block">
+          <a href="#pricing" className="hidden whitespace-nowrap rounded-md px-2.5 py-2 font-medium text-ink-2 hover:text-ink sm:px-3 sm:block">
             料金
           </a>
-          <a href="#mine" className="rounded-md px-3 py-2 font-medium text-ink-2 hover:text-ink">
+          <a href="#mine" className="whitespace-nowrap rounded-md px-2.5 py-2 font-medium text-ink-2 hover:text-ink sm:px-3">
             自分の文章
           </a>
-          <Button size="md" className="ml-2" onClick={() => start()}>
-            書き始める
-          </Button>
+          <button type="button" onClick={() => start()} className="ml-1 inline-flex h-10 items-center whitespace-nowrap rounded-full bg-rokusho px-4 text-sm font-bold text-white hover:bg-rokusho-deep sm:ml-2 sm:px-5">
+            <span className="hidden sm:inline">無料で</span>はじめる
+          </button>
         </nav>
       </div>
     </header>
@@ -191,12 +194,12 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
 function Home({ start }: { start: (u?: string | null) => void }) {
   return (
     <Landing
-      freeNote="β版の間は無料"
+      freeNote="β版は無料"
       picker={<Picker />}
-      cta={(tone) => (
-        <Button size="lg" variant={tone} onClick={() => start()}>
-          登録せずに書き始める
-        </Button>
+      cta={(className, children) => (
+        <button type="button" className={className} onClick={() => start()}>
+          {children}
+        </button>
       )}
     />
   );
