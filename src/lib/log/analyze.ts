@@ -298,7 +298,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   }
 
   // 同じ言葉を消して、そのまま同じ言葉で打ち直す（推敲のふり）
-  if (prov.retypedSame >= 3) {
+  if (prov.retypedSame >= 5 && prov.retypedSameChars >= Math.max(15, m.charCount * 0.1)) {
     flags.push({
       code: "retyped_same",
       message: `4文字以上を消して、まったく同じ言葉で打ち直した場面が${prov.retypedSame}回あります。`,
@@ -309,7 +309,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   // 速すぎる（日本語を変換しながら、手を動かしていた時間あたり）
   if (m.charCount >= 150 && m.activeMs > 0) {
     const perMin = m.charCount / (m.activeMs / 60_000);
-    if (perMin > 180) flags.push({ code: "too_fast", message: `1分あたり約${Math.round(perMin)}文字の速さで書かれています。` });
+    if (perMin > 250) flags.push({ code: "too_fast", message: `1分あたり約${Math.round(perMin)}文字の速さで書かれています。` });
   }
 
   // 打っている最中の速さ（2秒以上止まった時間を除く）。人の指の速さには上限がある
@@ -333,7 +333,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
     const med = iv.length >= 100 ? iv[Math.floor(iv.length / 2)] : Infinity;
     if (med < 55) {
       flags.push({ code: "too_fast", message: `打鍵の間隔が、ふつうは約${med}ミリ秒です。人の指では難しい速さです。` });
-    } else if (chars >= 100 && ms > 0 && chars / (ms / 60_000) > 350) {
+    } else if (chars >= 100 && ms > 0 && chars / (ms / 60_000) > 450) {
       flags.push({ code: "too_fast", message: `打っている最中の速さが、1分あたり約${Math.round(chars / (ms / 60_000))}文字あります。` });
     }
   }
@@ -427,6 +427,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   {
     let between = 0;
     let segs = 0;
+    const segChars: number[] = [];
     for (let i = 0; i < events.length; i++) {
       if (events[i][1] !== "f") continue;
       const start = events[i][0];
@@ -445,9 +446,12 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
       if (ended && chars >= 5) {
         between += chars;
         segs++;
+        segChars.push(chars);
       }
     }
-    if (segs >= 3 && m.charCount > 0 && between / m.charCount >= 0.6 && cycles.length < 5) {
+    const medSeg = [...segChars].sort((a, b) => a - b)[Math.floor(segChars.length / 2)] ?? Infinity;
+    // 1回あたり1〜2文ずつ（短い）を何度も、が写しの形。長く書いてからたまに離れるのはふつう
+    if (segs >= 4 && medSeg <= 60 && m.charCount > 0 && between / m.charCount >= 0.6 && cycles.length < 5) {
       flags.push({
         code: "copy_pattern",
         message: `本文の約${Math.round((between / m.charCount) * 100)}%が、ほかの画面から戻って次に離れるまでの短い間（${segs}回）に入力されています。`,
