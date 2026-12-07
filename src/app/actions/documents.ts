@@ -1,5 +1,6 @@
 "use server";
 
+import { reuseFlag, timingFingerprint } from "@/lib/log/fingerprint";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { customAlphabet } from "nanoid";
@@ -98,6 +99,16 @@ async function habitFor(
   return { device, habit, match: m ? { ...m, device } : null };
 }
 
+/** 打鍵の時間の流れを、これまでに公開されたすべての証明書と照合する */
+async function reuseFor(ctx: { admin: ReturnType<typeof createAdminClient> }, events: LogEvent[]) {
+  const fp = timingFingerprint(events);
+  if (fp.length < 20) return { fp, flags: [] as Flag[] };
+  // 重なりのある候補だけをDBで絞り込む（GINインデックス）
+  const { data } = await ctx.admin.rpc("timing_candidates", { fp, max_rows: 50 });
+  const others = ((data ?? []) as { timing_fp: number[] }[]).map((r) => r.timing_fp);
+  return { fp, flags: reuseFlag(fp, others) };
+}
+
 function habitFlag(match: HabitMatch | null): Flag[] {
   return match?.label === "違う"
     ? [{ code: "habit_mismatch", message: `この書き手の普段の打ち方（過去${match.n}件）と大きく違います。` }]
@@ -111,10 +122,11 @@ export async function previewPublish(id: string, expected: string): Promise<Publ
   const v = verifyChunks(ctx.chunks, expected, Date.parse(ctx.doc.created_at));
   if (!v.ok || !v.analysis) return { ok: false, errors: v.errors };
   const h = await habitFor(ctx, v.events, v.analysis.metrics.charCount);
+  const r = await reuseFor(ctx, v.events);
   return {
     ok: true,
     metrics: v.analysis.metrics,
-    flags: [...v.analysis.flags, ...habitFlag(h.match)],
+    flags: [...v.analysis.flags, ...habitFlag(h.match), ...r.flags],
     remaining: ctx.remaining,
     needsAccount: Boolean(ctx.user.is_anonymous),
     habitMatch: h.match,
@@ -136,7 +148,8 @@ export async function publishDocument(
   if (!v.ok || !v.analysis) return { ok: false, errors: v.errors };
   const { metrics, text } = v.analysis;
   const h = await habitFor(ctx, v.events, metrics.charCount);
-  const flags = [...v.analysis.flags, ...habitFlag(h.match)];
+  const r = await reuseFor(ctx, v.events);
+  const flags = [...v.analysis.flags, ...habitFlag(h.match), ...r.flags];
 
   const json = JSON.stringify(v.events);
   const sha256 = createHash("sha256").update(json).digest("hex");
@@ -172,6 +185,7 @@ export async function publishDocument(
       device: h.device,
       habit: h.habit,
       habit_match: h.match,
+      timing_fp: r.fp,
       log_path: path,
       log_sha256: sha256,
     })

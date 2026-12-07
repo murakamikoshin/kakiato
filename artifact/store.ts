@@ -60,6 +60,8 @@ export interface Cert {
   device: string | null;
   habit: Habit | null;
   habitMatch: (HabitMatch & { device: string }) | null;
+  /** 打鍵の時間の流れの指紋（使い回しの照合用） */
+  timingFp?: number[];
   pages: number;
 }
 

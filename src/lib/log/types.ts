@@ -73,7 +73,8 @@ export type FlagCode =
   | "few_keys"
   | "input_while_away"
   | "retyped_same"
-  | "too_fast";
+  | "too_fast"
+  | "timing_reuse";
 
 export interface Flag {
   code: FlagCode;

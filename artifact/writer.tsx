@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatDuration, genkoSheets, num } from "@/lib/format";
 import { analyze, countChars } from "@/lib/log/analyze";
 import { compareHabit, computeHabit, deviceOf, type Habit } from "@/lib/log/habit";
+import { reuseFlag, timingFingerprint } from "@/lib/log/fingerprint";
 import { Recorder } from "@/lib/log/recorder";
 import { replayText } from "@/lib/log/replay";
 import type { Flag, LogEvent } from "@/lib/log/types";
@@ -263,6 +264,10 @@ function PublishPanel(props: {
           }
         }
       }
+      // 時間の流れの使い回し（このアーティファクトで公開された自分の証明書と照合）
+      const timingFp = timingFingerprint(events);
+      const mine = (await props.store.myCerts()).map((c) => c.cert.timingFp ?? []);
+      flags.push(...reuseFlag(timingFp, mine));
       setState({
         kind: "preview",
         p: {
@@ -277,6 +282,7 @@ function PublishPanel(props: {
             device,
             habit,
             habitMatch,
+            timingFp,
           },
         },
       });
