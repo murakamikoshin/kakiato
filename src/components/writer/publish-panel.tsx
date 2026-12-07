@@ -1,6 +1,7 @@
 "use client";
 
 import { FlagPreview } from "@/components/flag-preview";
+import { SourceList } from "@/components/source-list";
 
 import { Check, Copy, ExternalLink, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
@@ -35,6 +36,9 @@ export function PublishPanel({
   const [title, setTitle] = useState(initialTitle);
   const [showContent, setShowContent] = useState(true);
   const [note, setNote] = useState("");
+  const [sourceText, setSourceText] = useState("");
+  const [checkingSources, setCheckingSources] = useState(false);
+  const urls = () => sourceText.split(/\s+/).filter(Boolean);
   const [pending, start] = useTransition();
   const dialog = useRef<HTMLDivElement>(null);
 
@@ -45,7 +49,7 @@ export function PublishPanel({
       setState({ kind: "error", errors: ["記録を送れていません。通信を確認してください。"] });
       return;
     }
-    const res = await previewPublish(docId, getText());
+    const res = await previewPublish(docId, getText(), urls());
     setState(res.ok ? { kind: "preview", data: res } : { kind: "error", errors: res.errors, quota: res.quota });
   };
 
@@ -63,9 +67,17 @@ export function PublishPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const recheck = async () => {
+    setCheckingSources(true);
+    const res = await previewPublish(docId, getText(), urls());
+    setCheckingSources(false);
+    if (res.ok) setState({ kind: "preview", data: res });
+    else setState({ kind: "error", errors: res.errors, quota: res.quota });
+  };
+
   const publish = () =>
     start(async () => {
-      const res = await publishDocument(docId, { title, showContent, expected: getText(), writerNote: note });
+      const res = await publishDocument(docId, { title, showContent, expected: getText(), writerNote: note, sources: urls() });
       if (res.ok) setState({ kind: "done", slug: res.slug });
       else setState({ kind: "error", errors: res.errors, quota: res.quota });
     });
@@ -127,6 +139,10 @@ export function PublishPanel({
               setShowContent={setShowContent}
               note={note}
               setNote={setNote}
+              sourceText={sourceText}
+              setSourceText={setSourceText}
+              onCheckSources={recheck}
+              checkingSources={checkingSources}
               isAnonymous={isAnonymous || state.data.needsAccount}
               docId={docId}
               pending={pending}
@@ -149,6 +165,10 @@ function Preview({
   setShowContent,
   note,
   setNote,
+  sourceText,
+  setSourceText,
+  onCheckSources,
+  checkingSources,
   isAnonymous,
   docId,
   pending,
@@ -161,6 +181,10 @@ function Preview({
   setShowContent: (v: boolean) => void;
   note: string;
   setNote: (v: string) => void;
+  sourceText: string;
+  setSourceText: (v: string) => void;
+  onCheckSources: () => void;
+  checkingSources: boolean;
   isAnonymous: boolean;
   docId: string;
   pending: boolean;
@@ -185,6 +209,31 @@ function Preview({
         ))}
       </dl>
       <FlagPreview flags={data.flags} note={note} onNote={setNote} />
+      {(data.metrics.pasteCount > 0 || data.sources.length > 0) && (
+        <div className="mt-4 text-sm">
+          <label className="block">
+            <span className="font-medium">参考資料のURL（任意）</span>
+            <span className="block text-ink-2">
+              貼り付けた文章の出典を挙げると、その中に本当にあるかを確かめます。国・自治体、大学・論文、主な報道機関、辞書、Wikipedia（書き始める前の版）で見つかれば、引用として扱います。
+            </span>
+            <textarea
+              value={sourceText}
+              onChange={(e) => setSourceText(e.target.value)}
+              rows={2}
+              placeholder="https://… （1行に1つ、5つまで）"
+              className="mt-1.5 w-full rounded-md border border-line-strong bg-sheet px-3 py-2 outline-none focus:border-rokusho"
+            />
+          </label>
+          <Button size="sm" variant="secondary" className="mt-2" onClick={onCheckSources} disabled={checkingSources || !sourceText.trim()}>
+            {checkingSources ? "確かめています" : "出典を確かめる"}
+          </Button>
+          {data.sources.length > 0 && (
+            <div className="mt-3">
+              <SourceList sources={data.sources} />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mt-6 space-y-4">
         <label className="block">

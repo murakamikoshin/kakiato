@@ -152,13 +152,20 @@ export function computeMetrics(events: readonly LogEvent[], text: string): Metri
   };
 }
 
-export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
+export interface FlagOptions {
+  /** 出典で確かめられた貼り付けの時刻。ペーストの注意から外す（引用として別に表示する） */
+  citedAt?: ReadonlySet<number>;
+}
+
+export function computeFlags(events: readonly LogEvent[], m: Metrics, opts: FlagOptions = {}): Flag[] {
+  const cited = opts.citedAt ?? new Set<number>();
+  const citedChars = events.reduce((n, e) => n + ((e[1] === "p" || e[1] === "o") && cited.has(e[0]) ? (e[4] as string).length : 0), 0);
   const flags: Flag[] = [];
   const prov = traceProvenance(events);
 
   // 自分の文章を切り取って貼り直した（並べ替えた）ものは、ペーストとして数えない
   const bigPastes = events.filter(
-    (e) => ((e[1] === "p" && e[5] === 0) || e[1] === "o") && (e[4] as string).length >= 50 && !prov.ownPasteAt.has(e[0]),
+    (e) => ((e[1] === "p" && e[5] === 0) || e[1] === "o") && (e[4] as string).length >= 50 && !prov.ownPasteAt.has(e[0]) && !cited.has(e[0]),
   );
   if (bigPastes.length) {
     flags.push({
@@ -168,7 +175,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
     });
   }
 
-  const pasteChars = Math.max(0, m.pasteChars - prov.ownPaste);
+  const pasteChars = Math.max(0, m.pasteChars - prov.ownPaste - citedChars);
   if (m.charCount > 0 && pasteChars / m.charCount >= 0.1) {
     flags.push({
       code: "paste_ratio",
@@ -475,10 +482,10 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   return flags;
 }
 
-export function analyze(events: readonly LogEvent[]): Analysis {
+export function analyze(events: readonly LogEvent[], opts: FlagOptions = {}): Analysis {
   const text = replayText(events);
   const metrics = computeMetrics(events, text);
-  return { text, metrics, flags: computeFlags(events, metrics) };
+  return { text, metrics, flags: computeFlags(events, metrics, opts) };
 }
 
 export interface ChunkRow {

@@ -8,7 +8,10 @@ import { customAlphabet } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { verifyChunks, type ChunkRow } from "@/lib/log/analyze";
+import { analyze, verifyChunks, type ChunkRow } from "@/lib/log/analyze";
+import { fetchSource } from "@/lib/sources/fetch";
+import { matchPastes } from "@/lib/sources/match";
+import { MAX_SOURCES, type SourceKind } from "@/lib/sources/trust";
 import { compareHabit, computeHabit, deviceOf, type Habit, type HabitMatch } from "@/lib/log/habit";
 import type { Flag, LogEvent, Metrics } from "@/lib/log/types";
 import { FREE_MONTHLY_PUBLISH_LIMIT, startOfMonthJst } from "@/lib/plans";
@@ -42,8 +45,47 @@ export async function saveDraft(id: string, title: string, content: string) {
   await supabase.from("documents").update({ title: title.slice(0, 120), content }).eq("id", id).eq("status", "draft");
 }
 
+export interface SourceResult {
+  url: string;
+  kind: SourceKind;
+  /** matched: 貼り付けた文章が見つかった / not_found: 見つからない / unreachable: 読めなかった */
+  status: "matched" | "not_found" | "unreachable";
+  /** 見つかった引用の文字数 */
+  chars: number;
+  /** 引用として認めたか（確認できる出典で見つかったときだけ） */
+  cited: boolean;
+}
+
+/** 参考資料のURLを読みに行き、貼り付けた文章が本当にあるかを確かめる */
+async function evaluateSources(urls: string[], events: LogEvent[], startedAt: Date) {
+  const list = [...new Set(urls.map((u) => u.trim()).filter((u) => u.length > 0 && u.length <= 500))].slice(0, MAX_SOURCES);
+  const fetched = await Promise.all(list.map((u) => fetchSource(u, startedAt)));
+  const results: SourceResult[] = [];
+  const citedAt = new Set<number>();
+  for (const f of fetched) {
+    if (!f) continue;
+    if (f.text === null) {
+      results.push({ url: f.url, kind: f.kind, status: "unreachable", chars: 0, cited: false });
+      continue;
+    }
+    const m = matchPastes(events, [f.text]);
+    const cited = m.citedAt.length > 0 && f.kind !== "other";
+    if (cited) for (const t of m.citedAt) citedAt.add(t);
+    results.push({ url: f.url, kind: f.kind, status: m.citedAt.length ? "matched" : "not_found", chars: m.perSource[0], cited });
+  }
+  return { results, citedAt };
+}
+
 export type PublishPreview =
-  | { ok: true; metrics: Metrics; flags: Flag[]; remaining: number | null; needsAccount: boolean; habitMatch: (HabitMatch & { device: string }) | null }
+  | {
+      ok: true;
+      metrics: Metrics;
+      flags: Flag[];
+      remaining: number | null;
+      needsAccount: boolean;
+      habitMatch: (HabitMatch & { device: string }) | null;
+      sources: SourceResult[];
+    }
   | { ok: false; errors: string[]; needsAccount?: boolean; quota?: boolean };
 
 async function loadForPublish(id: string) {
@@ -117,11 +159,13 @@ function habitFlag(match: HabitMatch | null): Flag[] {
 }
 
 /** 公開前の確認（保存はしない） */
-export async function previewPublish(id: string, expected: string): Promise<PublishPreview> {
+export async function previewPublish(id: string, expected: string, sourceUrls: string[] = []): Promise<PublishPreview> {
   const ctx = await loadForPublish(id);
   if ("error" in ctx) return { ok: false, errors: [ctx.error!] };
   const v = verifyChunks(ctx.chunks, expected, Date.parse(ctx.doc.created_at));
   if (!v.ok || !v.analysis) return { ok: false, errors: v.errors };
+  const src = await evaluateSources(sourceUrls, v.events, new Date(ctx.doc.created_at));
+  if (src.citedAt.size) v.analysis = analyze(v.events, { citedAt: src.citedAt });
   const h = await habitFor(ctx, v.events, v.analysis.metrics.charCount);
   const r = await reuseFor(ctx, v.events);
   return {
@@ -131,12 +175,13 @@ export async function previewPublish(id: string, expected: string): Promise<Publ
     remaining: ctx.remaining,
     needsAccount: Boolean(ctx.user.is_anonymous),
     habitMatch: h.match,
+    sources: src.results,
   };
 }
 
 export async function publishDocument(
   id: string,
-  input: { title: string; showContent: boolean; expected: string; writerNote?: string },
+  input: { title: string; showContent: boolean; expected: string; writerNote?: string; sources?: string[] },
 ): Promise<{ ok: true; slug: string } | { ok: false; errors: string[]; needsAccount?: boolean; quota?: boolean }> {
   const ctx = await loadForPublish(id);
   if ("error" in ctx) return { ok: false, errors: [ctx.error!] };
@@ -147,6 +192,9 @@ export async function publishDocument(
 
   const v = verifyChunks(ctx.chunks, input.expected, Date.parse(ctx.doc.created_at));
   if (!v.ok || !v.analysis) return { ok: false, errors: v.errors };
+  // 出典はクライアントの結果を信じず、公開のときにもう一度サーバーで確かめる
+  const src = await evaluateSources(input.sources ?? [], v.events, new Date(ctx.doc.created_at));
+  if (src.citedAt.size) v.analysis = analyze(v.events, { citedAt: src.citedAt });
   const { metrics, text } = v.analysis;
   const h = await habitFor(ctx, v.events, metrics.charCount);
   const r = await reuseFor(ctx, v.events);
@@ -187,6 +235,8 @@ export async function publishDocument(
       habit: h.habit,
       habit_match: h.match,
       timing_fp: r.fp,
+      sources: src.results.length ? src.results : null,
+      cited_chars: src.results.filter((x) => x.cited).reduce((n, x) => n + x.chars, 0),
       writer_note: flags.length ? (input.writerNote ?? "").trim().slice(0, WRITER_NOTE_MAX) || null : null,
       log_path: path,
       log_sha256: sha256,

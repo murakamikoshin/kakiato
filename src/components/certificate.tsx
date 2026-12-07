@@ -1,5 +1,6 @@
 import { CircleCheck, Download, ImageDown, Info, MessageSquareText, TriangleAlert } from "lucide-react";
 import { splitFlags } from "@/lib/log/severity";
+import { SourceList, type SourceItem } from "./source-list";
 import { emblem } from "@/lib/badge";
 import Link from "next/link";
 import type { HabitMatch } from "@/lib/log/habit";
@@ -32,6 +33,8 @@ export interface CertificateData {
   note?: string;
   /** フラグについて書き手が添えたひとこと */
   writerNote?: string | null;
+  /** 書き手が挙げた参考資料と、確かめた結果 */
+  sources?: SourceItem[] | null;
 }
 
 function summary(m: Metrics, flags: Flag[]) {
@@ -53,6 +56,7 @@ function Row({ label, value, note }: { label: string; value: string; note: strin
 
 export function Certificate({ data, demo = false }: { data: CertificateData; demo?: boolean }) {
   const { strong, soft } = splitFlags(data.flags);
+  const citedChars = (data.sources ?? []).filter((x) => x.cited).reduce((n, x) => n + x.chars, 0);
   const m = data.metrics;
   const author = data.displayName || "書き手";
   return (
@@ -130,6 +134,19 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
             </div>
           </figure>
         )}
+        {data.sources?.length ? (
+          <div className="mt-4 rounded-md border border-line bg-sheet px-5 py-4">
+            <p className="text-sm text-ink-3">書き手が挙げた参考資料</p>
+            <div className="mt-2">
+              <SourceList sources={data.sources} />
+            </div>
+            {citedChars > 0 && (
+              <p className="mt-3 text-sm text-ink-2">
+                本文のうち{num(citedChars)}文字は、出典で確かめた引用です。引用は書いた文字には数えていません。
+              </p>
+            )}
+          </div>
+        ) : null}
       </section>
 
       <section aria-labelledby="replay" className="mt-12">
