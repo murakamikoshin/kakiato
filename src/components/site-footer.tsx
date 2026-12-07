@@ -1,23 +1,38 @@
 import Link from "next/link";
-import { LogoMark } from "./logo";
+import { Logo } from "./logo";
+
+function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+  return (
+    <nav aria-label={title}>
+      <p className="text-sm font-bold text-ink">{title}</p>
+      <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
+        {links.map(([href, label]) => (
+          <li key={href}>
+            <Link href={href} className="hover:text-ink">
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 text-sm text-ink-2 sm:grid-cols-[1fr_auto]">
-        <div className="flex items-start gap-3">
-          <LogoMark size={22} />
-          <p className="max-w-md leading-relaxed">
-            記録はAIを使っていないことの保証ではありません。
-          </p>
+    <footer className="border-t border-line bg-white">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1fr_auto_auto] md:gap-20">
+        <div>
+          <Logo />
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-3">記録はAIを使っていないことの保証ではありません。</p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="サイト情報">
-          <Link href="/pricing" className="hover:text-ink">料金</Link>
-          <Link href="/legal/terms" className="hover:text-ink">利用規約</Link>
-          <Link href="/legal/privacy" className="hover:text-ink">プライバシーポリシー</Link>
-          <Link href="/legal/tokushoho" className="hover:text-ink">特定商取引法に基づく表記</Link>
-        </nav>
+        <FooterCol title="サービス" links={[["/demo", "証明書の見本"], ["/pricing", "料金"], ["/dashboard", "自分の文章"]]} />
+        <FooterCol
+          title="このサイトについて"
+          links={[["/legal/terms", "利用規約"], ["/legal/privacy", "プライバシーポリシー"], ["/legal/tokushoho", "特定商取引法に基づく表記"]]}
+        />
       </div>
+      <p className="border-t border-line py-5 text-center text-xs text-ink-3">© 2026 カキアト</p>
     </footer>
   );
 }

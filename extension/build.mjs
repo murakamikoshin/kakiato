@@ -28,7 +28,7 @@ await build({ ...common, entryPoints: { popup: path.join(ext, "src/popup.tsx"), 
 
 const page = (name, title, body = "") => `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css"></head>
 <body${body}><div id="root"></div><script src="${name}.js"></script></body></html>`;
 writeFileSync(path.join(out, "popup.html"), page("popup", "カキアト"));

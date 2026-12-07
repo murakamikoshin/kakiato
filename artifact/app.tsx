@@ -1,7 +1,6 @@
-import { Check, ChevronRight, FilePen } from "lucide-react";
+import { Check, FilePen } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Certificate, type CertificateData } from "@/components/certificate";
-import { HeroReplay } from "@/components/home/hero-replay";
 import { Logo, LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { formatDate, num } from "@/lib/format";
@@ -13,6 +12,7 @@ import Privacy from "@/app/(site)/legal/privacy/page";
 import Terms from "@/app/(site)/legal/terms/page";
 import { renderCardPng } from "./card";
 import { UseCaseTiles } from "@/components/home/use-case-tiles";
+import { Landing } from "@/components/home/landing";
 import { ARTIFACT_URL } from "./env";
 import { certHash, getDownloads, getStore, newId, parseCertKey, type Cert, type Draft, type Profile, type Store } from "./store";
 import { Writer } from "./writer";
@@ -97,7 +97,7 @@ export function App() {
     <>
       <Header start={start} />
       {store?.mode === "local" && (
-        <p className="border-b border-line bg-ink/5 px-5 py-2 text-center text-sm text-ink-2">
+        <p className="border-b border-caution/20 bg-caution-soft px-5 py-2 text-center text-[13px] text-ink-2">
           閲覧のみで開いているため、書いたものはこのブラウザの中だけに保存されます。
         </p>
       )}
@@ -132,20 +132,20 @@ function NotFound() {
 
 function Header({ start }: { start: (u?: string | null) => void }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Logo />
         <nav className="flex items-center gap-1 text-sm sm:gap-2" aria-label="メインメニュー">
-          <a href="#demo" className="hidden rounded-md px-3 py-2 text-ink-2 hover:text-ink sm:block">
+          <a href="#demo" className="hidden rounded-md px-3 py-2 font-medium text-ink-2 hover:text-ink sm:block">
             証明書の見本
           </a>
-          <a href="#pricing" className="hidden rounded-md px-3 py-2 text-ink-2 hover:text-ink sm:block">
+          <a href="#pricing" className="hidden rounded-md px-3 py-2 font-medium text-ink-2 hover:text-ink sm:block">
             料金
           </a>
-          <a href="#mine" className="rounded-md px-3 py-2 text-ink-2 hover:text-ink">
+          <a href="#mine" className="rounded-md px-3 py-2 font-medium text-ink-2 hover:text-ink">
             自分の文章
           </a>
-          <Button size="sm" onClick={() => start()}>
+          <Button size="md" className="ml-2" onClick={() => start()}>
             書き始める
           </Button>
         </nav>
@@ -156,151 +156,49 @@ function Header({ start }: { start: (u?: string | null) => void }) {
 
 function Footer() {
   return (
-    <footer className="mt-24 border-t border-line">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 text-sm text-ink-2 sm:grid-cols-[1fr_auto]">
-        <div className="flex items-start gap-3">
-          <LogoMark size={22} />
-          <p className="max-w-md leading-relaxed">β版です。記録はAIを使っていないことの保証ではありません。</p>
+    <footer className="border-t border-line bg-white">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1fr_auto_auto] md:gap-20">
+        <div>
+          <Logo />
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-3">β版です。記録はAIを使っていないことの保証ではありません。</p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="サイト情報">
-          <a href="#pricing" className="hover:text-ink">料金</a>
-          <a href="#settings" className="hover:text-ink">設定</a>
-          <a href="#terms" className="hover:text-ink">利用規約</a>
-          <a href="#privacy" className="hover:text-ink">プライバシーポリシー</a>
-        </nav>
+        <FooterCol title="サービス" links={[["#demo", "証明書の見本"], ["#pricing", "料金"], ["#mine", "自分の文章"]]} />
+        <FooterCol title="このサイトについて" links={[["#terms", "利用規約"], ["#privacy", "プライバシーポリシー"], ["#settings", "設定"]]} />
       </div>
+      <p className="border-t border-line py-5 text-center text-xs text-ink-3">© 2026 カキアト</p>
     </footer>
   );
 }
 
-/* ───────── トップ ───────── */
-const STEPS = [
-  { title: "ふだん通りに書く", body: "登録なしで書けます。操作は自動で記録されます。" },
-  { title: "書き終えたら公開する", body: "記録を確認して、証明書を発行します。本文を伏せることもできます。" },
-  { title: "URLを渡す", body: "相手は証明書のページで、書いた過程を再生できます。" },
-];
+function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+  return (
+    <nav aria-label={title}>
+      <p className="text-sm font-bold text-ink">{title}</p>
+      <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
+        {links.map(([href, label]) => (
+          <li key={href}>
+            <a href={href} className="hover:text-ink">
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
+/* ───────── トップ ───────── */
 function Home({ start }: { start: (u?: string | null) => void }) {
   return (
-    <>
-      <section className="border-b border-line">
-        <div className="mx-auto grid min-h-[calc(100svh-7rem)] max-w-6xl content-center items-center gap-12 px-5 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] md:gap-14 md:py-20">
-          <div>
-            <h1 className="font-mincho text-[2.75rem] font-semibold leading-[1.25] tracking-[0.02em] sm:text-[4rem] lg:text-[4.75rem]">
-              AIを使わずに
-              <br />
-              書いたと、
-              <br />
-              証明する。
-            </h1>
-            <p className="mt-8 max-w-[34rem] text-[1.0625rem] leading-[1.95] text-ink-2 sm:text-lg">
-              入力・変換・書き直しを記録して、白紙から完成までを再生できる証明書にします。URLを貼るだけで、読む人が確かめられます。
-            </p>
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <Button size="lg" onClick={() => start()}>
-                登録せずに書き始める
-              </Button>
-              <a href="#demo" className="inline-flex h-12 items-center rounded-md border border-line-strong bg-sheet px-6 font-medium hover:border-ink-3">
-                証明書の見本を見る
-              </a>
-            </div>
-            <p className="mt-4 text-sm text-ink-3">β版の間は無料</p>
-          </div>
-          <div className="w-full overflow-hidden">
-            <HeroReplay />
-          </div>
-        </div>
-      </section>
-
-      <section id="use" className="scroll-mt-16 bg-sheet/50">
-        <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-          <h2 className="font-mincho text-title font-semibold">何に使いますか</h2>
-          <div className="mt-8">
-            <Picker />
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="grid gap-12 md:grid-cols-[22rem_1fr]">
-          <div>
-            <h2 className="font-mincho text-title font-semibold">証明書に載ること</h2>
-            <a href="#demo" className="mt-3 inline-block text-rokusho underline underline-offset-4">
-              見本の証明書を開く
-            </a>
-          </div>
-          <div className="border-l-2 border-rokusho-rule pl-6 sm:pl-8">
-            <p className="font-mincho text-xl leading-[1.9] sm:text-[1.375rem]">白紙から2,184文字を、1時間12分かけて書いています。ペーストはありません。</p>
-            <dl className="mt-8 grid gap-x-10 gap-y-5 text-sm sm:grid-cols-2">
-              {[
-                ["書いている様子", "白紙から完成までを早送りで。"],
-                ["変換し直した回数", "言葉を選び直した跡。"],
-                ["普段の打ち方との近さ", "過去の自分の記録と、打つ速さや直し方を比べます。"],
-                ["確認してほしい点", "大きなペーストや自動入力があれば、その箇所を示します。"],
-              ].map(([t, d]) => (
-                <div key={t}>
-                  <dt className="font-medium text-ink">{t}</dt>
-                  <dd className="mt-1 leading-relaxed text-ink-2">{d}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-line bg-sheet/50">
-        <div className="mx-auto max-w-6xl px-5 py-16">
-          <h2 className="font-mincho text-title font-semibold">使い方</h2>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-4">
-                <span className="tnum flex h-8 w-8 shrink-0 items-center justify-center border border-rokusho-rule bg-sheet font-mincho text-rokusho">{i + 1}</span>
-                <div>
-                  <h3 className="font-medium">{s.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-2">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-20">
-        <h2 className="font-mincho text-title font-semibold">記録でわかること、わからないこと</h2>
-        <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">AIを使っていないことの保証ではありません。</p>
-        <div className="mt-8 grid gap-10 md:grid-cols-2">
-          <div>
-            <h3 className="font-medium text-rokusho">わかること</h3>
-            <ul className="mt-3 space-y-2.5 text-[0.9375rem] leading-relaxed text-ink">
-              <li>このエディタで少しずつ書かれたこと</li>
-              <li>ペーストした箇所と、書き直した量</li>
-              <li>キーボード以外や、日本語入力を通らずに入った文字</li>
-              <li>自動操作されたブラウザで書かれたかどうか</li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-medium text-ink-2">わからないこと</h3>
-            <ul className="mt-3 space-y-2.5 text-[0.9375rem] leading-relaxed text-ink-2">
-              <li>別の端末に出したAIの文章を見ながら打ち直したか</li>
-              <li>書いたのが本人か</li>
-              <li>ほかで書いた下書き</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5">
-        <div className="flex flex-col items-start justify-between gap-6 border border-rokusho-rule bg-sheet px-6 py-10 sm:px-10 md:flex-row md:items-center">
-          <div>
-            <h2 className="font-mincho text-2xl font-semibold">まず一段落、書いてみる</h2>
-            <p className="mt-2 text-ink-2">登録はいりません。</p>
-          </div>
-          <Button size="lg" onClick={() => start()}>
-            登録せずに書き始める
-          </Button>
-        </div>
-      </section>
-    </>
+    <Landing
+      freeNote="β版の間は無料"
+      picker={<Picker />}
+      cta={(tone) => (
+        <Button size="lg" variant={tone} onClick={() => start()}>
+          登録せずに書き始める
+        </Button>
+      )}
+    />
   );
 }
 
@@ -608,7 +506,7 @@ function Mine({ store, start }: { store: Store; start: (u?: string | null) => vo
                     >
                       削除する
                     </Button>
-                    <Button size="sm" variant="quiet" onClick={() => setConfirm(null)}>
+                    <Button size="md" className="ml-2" variant="quiet" onClick={() => setConfirm(null)}>
                       やめる
                     </Button>
                   </div>
@@ -619,7 +517,7 @@ function Mine({ store, start }: { store: Store; start: (u?: string | null) => vo
                         続きを書く
                       </a>
                     )}
-                    <Button size="sm" variant="quiet" onClick={() => setConfirm(d.id)}>
+                    <Button size="md" className="ml-2" variant="quiet" onClick={() => setConfirm(d.id)}>
                       削除
                     </Button>
                   </div>

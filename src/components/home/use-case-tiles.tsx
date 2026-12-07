@@ -15,7 +15,7 @@ export const USE_CASE_ICONS: Record<UseCaseId, LucideIcon> = {
 export function UseCaseTiles({ wrap }: { wrap: (id: UseCaseId, className: string, children: ReactNode) => ReactNode }) {
   const order: UseCaseId[] = ["novel", "writer", "essay", "contest", "exam", "all"];
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
       {order.map((id) => {
         const u = USE_CASES.find((x) => x.id === id)!;
         const Icon = USE_CASE_ICONS[id];
@@ -23,14 +23,16 @@ export function UseCaseTiles({ wrap }: { wrap: (id: UseCaseId, className: string
           <li key={id}>
             {wrap(
               id,
-              "group flex h-full w-full flex-col items-start gap-1.5 rounded-md border border-line bg-sheet px-3 py-2.5 text-left sm:px-3.5 sm:py-3 transition-colors hover:border-rokusho focus-visible:outline-2 focus-visible:outline-rokusho disabled:opacity-60",
+              "group flex h-full w-full flex-col items-start rounded-xl bg-white p-4 text-left ring-1 ring-line transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(16,24,40,.18)] hover:ring-rokusho/40 disabled:opacity-60 sm:p-6",
               <>
-                <span className="flex w-full items-center justify-between">
-                  <Icon size={20} strokeWidth={1.6} className="text-rokusho" aria-hidden="true" />
-                  {!u.available && <span className="text-[11px] text-ink-3">準備中</span>}
+                <span className="flex w-full items-start justify-between gap-2">
+                  <span className="flex size-10 items-center justify-center rounded-lg bg-rokusho-soft text-rokusho-deep sm:size-11">
+                    <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  {!u.available && <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] text-ink-3 ring-1 ring-line">準備中</span>}
                 </span>
-                <span className="text-sm font-medium leading-snug sm:text-[0.9375rem] text-ink">{u.label}</span>
-                <span className="text-[11px] leading-snug text-ink-3 sm:text-xs">{u.hint}</span>
+                <span className="mt-4 text-[15px] font-bold leading-snug text-ink sm:text-base">{u.label}</span>
+                <span className="mt-1.5 text-xs leading-relaxed text-ink-3 sm:text-sm">{u.hint}</span>
               </>,
             )}
           </li>
