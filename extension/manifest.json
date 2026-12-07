@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "カキアト 執筆記録",
+  "short_name": "カキアト",
+  "version": "0.1.0",
+  "description": "いつものサイトの入力欄で、書いた過程（入力・変換・書き直し・ペースト）を記録して、証明書にします。",
+  "action": { "default_popup": "popup.html", "default_title": "カキアト" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["storage", "unlimitedStorage", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js" }
+}

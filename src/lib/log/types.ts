@@ -10,6 +10,7 @@
  *   [t, "d", from, delLen]              削除
  *   [t, "u", from, delLen, text]        元に戻す・やり直し
  *   [t, "x", from, delLen, text, kind]  通常と異なる入力（スクリプト・拡張機能・音声入力など）
+ *                                       kind="seed" は記録を始める前から入力欄にあった文章
  *
  * 本文を変えない記録
  *   [t, "k"]                            打鍵（キーの中身は記録しない）
@@ -65,7 +66,8 @@ export type FlagCode =
   | "no_ime_japanese"
   | "automation"
   | "copy_pattern"
-  | "habit_mismatch";
+  | "habit_mismatch"
+  | "pre_existing";
 
 export interface Flag {
   code: FlagCode;

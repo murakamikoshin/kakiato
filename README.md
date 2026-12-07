@@ -131,3 +131,18 @@ src/components/       画面部品（timelapse・certificate・writer など）
 src/lib/log/          記録・再生・分析・送信キュー・見本ログ
 supabase/migrations/  スキーマ
 ```
+
+## ブラウザ拡張機能（試作）
+
+いつものサイトの入力欄で書いた過程を記録して、証明書にします。無料。
+
+- 記録するのは、ポップアップで許可したサイトの、複数行の入力欄（textarea と contenteditable）だけ。パスワード欄などの1行の入力欄は記録しません
+- 記録は chrome.storage.local に保存し、外には送りません。証明書は拡張機能の中で表示し、画像と記録ファイル（JSON）を保存できます
+- 記録を始める前から入っていた文章は「pre_existing」として証明書に出ます
+- Google ドキュメントは独自の描画のため対象外です
+
+```bash
+node extension/build.mjs   # extension/dist ができる
+```
+
+Chrome の「拡張機能を管理」→ デベロッパーモード → 「パッケージ化されていない拡張機能を読み込む」で `extension/dist` を選びます。

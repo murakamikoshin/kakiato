@@ -3,7 +3,7 @@ import type { Extension, Transaction } from "@codemirror/state";
 import type { ChangeOp, LogEvent } from "./types";
 
 /** キーの中身は見ず、「文字を入力・削除するための打鍵」かどうかだけを判定する */
-function isWritingKey(e: KeyboardEvent): boolean {
+export function isWritingKey(e: KeyboardEvent): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   if (e.isComposing || e.key === "Process" || e.key === "Unidentified" || e.keyCode === 229) return true;
   if (e.key.length === 1) return true;

@@ -31,8 +31,9 @@ export interface CertificateData {
   note?: string;
 }
 
-function summary(m: Metrics) {
-  const parts = [`白紙から${num(m.charCount)}文字を、${formatDuration(m.activeMs)}かけて書いています。`];
+function summary(m: Metrics, flags: Flag[]) {
+  const blank = !flags.some((f) => f.code === "pre_existing");
+  const parts = [`${blank ? "白紙から" : ""}${num(m.charCount)}文字を、${formatDuration(m.activeMs)}かけて書いています。`];
   parts.push(m.pasteCount === 0 ? "ペーストはありません。" : `ペーストは${m.pasteCount}回、${num(m.pasteChars)}文字です。`);
   return parts.join("");
 }
@@ -59,7 +60,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           {demo ? "証明書の見本（架空の記録）" : `${author}の執筆記録${data.publishedAt ? `　${formatDate(data.publishedAt)}公開` : ""}`}
         </p>
         <h1 className="mt-3 font-mincho text-title font-semibold sm:text-[2.25rem] sm:leading-snug">{data.title || "無題"}</h1>
-        <p className="mt-6 font-mincho text-xl leading-[1.9] text-ink sm:text-[1.375rem]">{summary(m)}</p>
+        <p className="mt-6 font-mincho text-xl leading-[1.9] text-ink sm:text-[1.375rem]">{summary(m, data.flags)}</p>
         {data.onSaveCard && (
           <button
             type="button"

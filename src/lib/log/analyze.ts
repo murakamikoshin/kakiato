@@ -167,7 +167,14 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
     });
   }
 
-  const others = events.filter((e) => e[1] === "x");
+  // 記録を始める前から入力欄にあった文章（拡張機能で途中から記録した場合）
+  const seeds = events.filter((e) => e[1] === "x" && e[5] === "seed");
+  const seedChars = seeds.reduce((n, e) => n + insertedText(e as Extract<LogEvent, [number, "x", ...unknown[]]>).length, 0);
+  if (seedChars > 0) {
+    flags.push({ code: "pre_existing", message: `記録を始める前から書かれていた文章が${seedChars}文字あります。`, at: seeds.map((e) => e[0]) });
+  }
+
+  const others = events.filter((e) => e[1] === "x" && e[5] !== "seed");
   if (others.length) {
     flags.push({
       code: "untrusted_input",
