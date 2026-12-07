@@ -17,7 +17,8 @@ export interface RegularityFinding {
     | "quantized_timing"
     | "revision_spacing"
     | "steady_pace"
-    | "pause_placement";
+    | "pause_placement"
+    | "pause_shape";
   detail: string;
   at: number[];
   /** strong は1つでも、weak は2つ以上そろったら証明書に出す */
@@ -195,6 +196,22 @@ export function findRegularity(events: readonly LogEvent[]): RegularityFinding[]
       if (top / iv.length >= 0.5) {
         out.push({ kind: "quantized_timing", detail: "打鍵の間隔が、決まった数種類の値に集中しています", at: [], strength: "strong" });
       }
+    }
+  }
+
+  /* 6b. 考える間が「とても長い」か「ない」かの両極端（2秒〜2分の間が一度もない） */
+  {
+    const acts = events.filter((e) => e[1] === "k" || e[1] === "t" || e[1] === "c" || e[1] === "d" || e[1] === "m");
+    let mid = 0;
+    let long = 0;
+    for (let i = 1; i < acts.length; i++) {
+      const g = acts[i][0] - acts[i - 1][0];
+      if (g >= 2000 && g < 120_000) mid++;
+      else if (g >= 120_000) long++;
+    }
+    const chars = events.reduce((n, e) => n + (e[1] === "m" ? e[2].length : e[1] === "t" ? (e[4] as string).length : 0), 0);
+    if (chars >= 150 && mid === 0 && long >= 2) {
+      out.push({ kind: "pause_shape", detail: "2秒〜2分の手が止まる時間が一度もなく、止まるときは毎回2分以上です", at: [], strength: "strong" });
     }
   }
 

@@ -1,3 +1,4 @@
+import { traceProvenance } from "./provenance";
 import { findRegularity, isSuspicious } from "./regularity";
 import { replayText, ReplayError } from "./replay";
 import { insertedText, isChange, type Analysis, type Flag, type LogEvent, type Metrics } from "./types";
@@ -49,6 +50,8 @@ function typedChars(e: LogEvent): number {
       return insertedText(e).length;
     case "m":
       return e[2].length;
+    case "u":
+      return e[4].length;
     default:
       return 0;
   }
@@ -151,8 +154,12 @@ export function computeMetrics(events: readonly LogEvent[], text: string): Metri
 
 export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   const flags: Flag[] = [];
+  const prov = traceProvenance(events);
 
-  const bigPastes = events.filter((e) => (e[1] === "p" && e[5] === 0 && e[4].length >= 50) || (e[1] === "o" && e[4].length >= 50));
+  // 自分の文章を切り取って貼り直した（並べ替えた）ものは、ペーストとして数えない
+  const bigPastes = events.filter(
+    (e) => ((e[1] === "p" && e[5] === 0) || e[1] === "o") && (e[4] as string).length >= 50 && !prov.ownPasteAt.has(e[0]),
+  );
   if (bigPastes.length) {
     flags.push({
       code: "paste_large",
@@ -161,10 +168,11 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
     });
   }
 
-  if (m.charCount > 0 && m.pasteChars / m.charCount >= 0.2) {
+  const pasteChars = Math.max(0, m.pasteChars - prov.ownPaste);
+  if (m.charCount > 0 && pasteChars / m.charCount >= 0.1) {
     flags.push({
       code: "paste_ratio",
-      message: `本文の約${Math.round((m.pasteChars / m.charCount) * 100)}%がペーストです。`,
+      message: `本文の約${Math.round((pasteChars / m.charCount) * 100)}%がペーストです。`,
     });
   }
 
@@ -223,8 +231,95 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
     });
   }
 
-  if (m.keystrokes >= 200 && m.keyIntervalCv !== null && m.keyIntervalCv < 0.15) {
-    flags.push({ code: "robotic_rhythm", message: "打鍵の間隔が機械的に一定です。" });
+  // 打鍵のリズム。変換や考える間を含めると全体のばらつきは大きく見えるので、
+  // 続けて打っている間（その人のふつうの間隔の3倍未満）だけで見る。遅い人は間隔ごと長いので、決まった数字では切らない
+  {
+    const keys = events.filter((e) => e[1] === "k").map((e) => e[0]);
+    const all = keys
+      .slice(1)
+      .map((t, i) => t - keys[i])
+      .filter((d) => d > 0 && d < 5000);
+    const median = [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)] ?? 0;
+    const burst = all.filter((d) => d < median * 3);
+    if (burst.length >= 100) {
+      const mean = burst.reduce((a, b) => a + b, 0) / burst.length;
+      const sd = Math.sqrt(burst.reduce((a, b) => a + (b - mean) ** 2, 0) / burst.length);
+      // 10ミリ秒ごとの区間に分けて、上位3つに集中しているか（数種類の値から選んでいる）
+      const bins = new Map<number, number>();
+      for (const d of burst) bins.set(Math.round(d / 10), (bins.get(Math.round(d / 10)) ?? 0) + 1);
+      const top3 = [...bins.values()].sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0) / burst.length;
+      // 四分位の広がり（外れ値に強い）。人の打鍵は 0.3 前後かそれ以上に散らばる
+      const sorted = [...burst].sort((a, b) => a - b);
+      const q1 = sorted[Math.floor(sorted.length / 4)];
+      const q3 = sorted[Math.floor((sorted.length * 3) / 4)];
+      const qcd = q1 + q3 > 0 ? (q3 - q1) / (q3 + q1) : 0;
+      if (sd / mean < 0.2 || qcd < 0.2 || top3 >= 0.6) {
+        flags.push({ code: "robotic_rhythm", message: "続けて打っているときの打鍵の間隔が、機械的にそろっています。" });
+      }
+    } else if (m.keystrokes >= 200 && m.keyIntervalCv !== null && m.keyIntervalCv < 0.15) {
+      flags.push({ code: "robotic_rhythm", message: "打鍵の間隔が機械的に一定です。" });
+    }
+  }
+
+  // 本文の文字の入り方
+  const device = (events.find((e) => e[1] === "s") as [number, "s", string] | undefined)?.[2] ?? "pc";
+  const total = Math.max(prov.inserted, m.charCount, 1);
+  const untraceable: [string, number][] = [
+    ["一度も本文になかった文字が「元に戻す・やり直し」で入った", prov.undoUnverified],
+    ["読みが打鍵1回で何文字も一気に伸びた", prov.readingJump],
+    ["打った読みより長い文が確定した", device === "mobile" ? Math.max(0, prov.predicted - Math.round(prov.committed * 0.25)) : prov.predicted],
+    ["確定した文字が、打った読みと合わない", prov.readingMismatch],
+    ["変換中のまま確定されずに残った", prov.uncommitted],
+  ];
+  const untraceableTotal = untraceable.reduce((n, [, c]) => n + c, 0);
+  if (untraceableTotal >= Math.max(10, total * 0.05)) {
+    flags.push({
+      code: "untraceable_input",
+      message: `打った記録と合わない入り方をした文字が${untraceableTotal}文字あります（${untraceable
+        .filter(([, c]) => c > 0)
+        .map(([why, c]) => `${why}：${c}文字`)
+        .join("、")}）。`,
+      at: [...prov.at.undo, ...prov.at.jump, ...prov.at.predicted, ...prov.at.mismatch].sort((a, b) => a - b).slice(0, 30),
+    });
+  }
+
+  // 変換で確定した文字に対して、打鍵が少なすぎる
+  if (prov.committed >= 100) {
+    const ratio = prov.committedKeys / prov.committed;
+    if (ratio < (device === "mobile" ? 0.5 : 0.9)) {
+      flags.push({ code: "few_keys", message: `変換して入れた${prov.committed}文字に対して、打鍵が${prov.committedKeys}回しかありません。` });
+    }
+  }
+
+  // 同じ言葉を消して、そのまま同じ言葉で打ち直す（推敲のふり）
+  if (prov.retypedSame >= 3) {
+    flags.push({
+      code: "retyped_same",
+      message: `4文字以上を消して、まったく同じ言葉で打ち直した場面が${prov.retypedSame}回あります。`,
+      at: prov.at.retype,
+    });
+  }
+
+  // 速すぎる（日本語を変換しながら、手を動かしていた時間あたり）
+  if (m.charCount >= 150 && m.activeMs > 0) {
+    const perMin = m.charCount / (m.activeMs / 60_000);
+    if (perMin > 180) flags.push({ code: "too_fast", message: `1分あたり約${Math.round(perMin)}文字の速さで書かれています。` });
+  }
+
+  // ほかの画面を見ている間（戻る前）に入力がある
+  {
+    let away = false;
+    let n = 0;
+    const at: number[] = [];
+    for (const e of events) {
+      if (e[1] === "b") away = true;
+      else if (e[1] === "f") away = false;
+      else if (away && (e[1] === "k" || typedChars(e) > 0 || e[1] === "c")) {
+        n++;
+        if (at.length < 20) at.push(e[0]);
+      }
+    }
+    if (n >= 5) flags.push({ code: "input_while_away", message: `ほかの画面に移っている間の入力が${n}回記録されています。`, at });
   }
 
   const regular = findRegularity(events);
@@ -244,7 +339,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   for (const e of events) {
     if (e[1] !== "t") continue;
     const n = (e[4].match(JA) ?? []).length;
-    if (n >= 2) {
+    if (n >= 1) {
       jaDirect += n;
       jaDirectAt.push(e[0]);
     }
@@ -277,6 +372,37 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
       chars += typedChars(e);
     }
   }
+  // 行き来の回数ではなく、本文のうち「戻ってから次に離れるまで」に入った割合でも見る
+  {
+    let between = 0;
+    let segs = 0;
+    for (let i = 0; i < events.length; i++) {
+      if (events[i][1] !== "f") continue;
+      const start = events[i][0];
+      let chars = 0;
+      let ended = false;
+      for (let j = i + 1; j < events.length; j++) {
+        const e = events[j];
+        if (e[1] === "b") {
+          ended = e[0] - start <= 10 * 60_000;
+          break;
+        }
+        chars += typedChars(e);
+        // 最後の往復（戻ったまま書き終えた）も数える
+        if (j === events.length - 1) ended = e[0] - start <= 10 * 60_000;
+      }
+      if (ended && chars >= 5) {
+        between += chars;
+        segs++;
+      }
+    }
+    if (segs >= 3 && m.charCount > 0 && between / m.charCount >= 0.6 && cycles.length < 5) {
+      flags.push({
+        code: "copy_pattern",
+        message: `本文の約${Math.round((between / m.charCount) * 100)}%が、ほかの画面から戻って次に離れるまでの短い間（${segs}回）に入力されています。`,
+      });
+    }
+  }
   if (cycles.length >= 5) {
     flags.push({
       code: "copy_pattern",
@@ -285,8 +411,8 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
     });
   }
 
-  if (m.charCount >= 1000 && (m.deleteCount + m.imeReconverts) / m.charCount < 0.01) {
-    flags.push({ code: "no_revision", message: "1,000文字以上の文章で、削除や変換し直しがほとんどありません。" });
+  if (m.charCount >= 400 && (m.deleteCount + m.imeReconverts + prov.compositionBacks) / m.charCount < 0.01) {
+    flags.push({ code: "no_revision", message: `${m.charCount}文字の文章で、打ち間違いの直しや書き直しがほとんどありません。` });
   }
 
   return flags;

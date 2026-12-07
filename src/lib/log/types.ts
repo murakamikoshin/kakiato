@@ -68,7 +68,12 @@ export type FlagCode =
   | "copy_pattern"
   | "habit_mismatch"
   | "pre_existing"
-  | "too_regular";
+  | "too_regular"
+  | "untraceable_input"
+  | "few_keys"
+  | "input_while_away"
+  | "retyped_same"
+  | "too_fast";
 
 export interface Flag {
   code: FlagCode;
