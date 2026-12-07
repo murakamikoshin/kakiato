@@ -69,13 +69,13 @@ function Hero({ cta, freeNote }: { cta: ReactNode; freeNote: string }) {
             <span className="size-1.5 rounded-full bg-rokusho" aria-hidden="true" />
             {freeNote}
           </p>
-          <h1 className="mt-6 text-[2.5rem] font-black leading-[1.22] tracking-[-0.02em] text-ink [font-feature-settings:'palt'] sm:text-[3.5rem] lg:text-[4rem]">
-            AIを使わずに
-            <br />
-            書いたと、証明する。
+          <h1 className="mt-6 text-[2rem] font-black leading-[1.3] tracking-[-0.02em] text-ink [font-feature-settings:'palt'] sm:text-[2.75rem] lg:text-[3.25rem]">
+            <span className="inline-block">AIを使っていない</span>
+            <span className="inline-block">証拠を残せる</span>
+            <span className="inline-block">執筆エディタ</span>
           </h1>
           <p className="mt-6 max-w-[32rem] text-[1.0625rem] leading-[1.95] text-ink-2">
-            入力・変換・書き直しを記録して、白紙から完成までを再生できる証明書に。URLを渡せば、読む人が確かめられます。
+            書いている間の入力・変換・書き直しを自動で記録します。書き終えたら証明書のURLを発行。読む人は、白紙から完成までを再生して確かめられます。
           </p>
           <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap sm:items-center [&>*]:w-full sm:[&>*]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
             {cta}
@@ -123,7 +123,7 @@ function Problem() {
               言われたとき
             </>
           }
-          lead="書き上がった文章だけでは、人が書いたかどうかは見分けられません。見せられるのは、書いた過程です。"
+          lead="AI判定ツールは、人が書いた文章をAIと判定することがあります。書き上がった文章だけでは反論しにくいのが実情です。"
         />
         <ul className="mt-12 grid gap-4 md:grid-cols-3 md:gap-6">
           {items.map(({ icon: Icon, who, text }) => (
@@ -144,7 +144,7 @@ function Steps() {
   return (
     <section className="bg-surface">
       <div className="mx-auto max-w-6xl px-5 py-20 md:py-28">
-        <SectionHead title="使い方は3つだけ" lead="書いている間に、操作することはありません。" />
+        <SectionHead title="使い方" lead="記録は書いている間に自動でとられます。" />
         <ol className="mt-12 grid gap-6 md:grid-cols-3">
           <Step n={1} icon={PenLine} title="ふだん通りに書く" body="登録なしで書き始められます。入力・変換・書き直しは裏で自動で記録されます。">
             <div className="rounded-lg bg-white p-4 font-mincho text-[15px] leading-8 text-ink ring-1 ring-line">
@@ -236,7 +236,7 @@ function WhatYouSee() {
           </div>
         </div>
         <div className="order-1 md:order-2">
-          <SectionHead title="証明書に載ること" lead="数字と再生で、どう書かれたかが一目でわかります。" />
+          <SectionHead title="証明書に載ること" lead="証明書のページで、読む人が見られる内容です。" />
           <ul className="mt-10 grid gap-7 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
             {features.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex gap-4">
@@ -301,8 +301,8 @@ function Closing({ cta, freeNote }: { cta: ReactNode; freeNote: string }) {
     <section className="bg-rokusho-ink text-white">
       <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 md:flex-row md:items-center md:justify-between md:py-24">
         <div>
-          <h2 className="text-[1.75rem] font-bold leading-[1.4] tracking-[-0.01em] sm:text-[2.25rem]">まず一段落、書いてみる</h2>
-          <p className="mt-3 text-white/75">登録は公開するときだけ。{freeNote}</p>
+          <h2 className="text-[1.75rem] font-bold leading-[1.4] tracking-[-0.01em] sm:text-[2.25rem]">登録なしで、いますぐ試せます</h2>
+          <p className="mt-3 text-white/75">登録が必要なのは、証明書を公開するときだけです。{freeNote}。</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {cta}
