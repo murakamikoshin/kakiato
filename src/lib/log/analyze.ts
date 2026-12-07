@@ -257,7 +257,9 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
       const qcd = q1 + q3 > 0 ? (q3 - q1) / (q3 + q1) : 0;
       // 同じ時刻に打鍵がまとめて入っている（人の指では0ミリ秒の間隔はほとんど出ない）
       const zero = all.length ? keys.slice(1).filter((t, i) => t === keys[i]).length / all.length : 0;
-      if (sd / mean < 0.2 || qcd < 0.2 || top3 >= 0.6 || zero > 0.2) {
+      // 人の打鍵間隔は、たまに大きく遅れる「右に長い」分布になる。乱数で作った間隔は左右対称になりやすい
+      const skew = burst.length ? burst.reduce((a, d) => a + ((d - mean) / (sd || 1)) ** 3, 0) / burst.length : 0;
+      if (sd / mean < 0.2 || qcd < 0.2 || top3 >= 0.6 || zero > 0.2 || (burst.length >= 150 && skew < 0.2)) {
         flags.push({ code: "robotic_rhythm", message: "続けて打っているときの打鍵の間隔が、機械的にそろっています。" });
       }
     } else if (m.keystrokes >= 200 && m.keyIntervalCv !== null && m.keyIntervalCv < 0.15) {

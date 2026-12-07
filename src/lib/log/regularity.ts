@@ -18,7 +18,9 @@ export interface RegularityFinding {
     | "revision_spacing"
     | "steady_pace"
     | "pause_placement"
-    | "pause_shape";
+    | "pause_shape"
+    | "no_pause"
+    | "midword_pause";
   detail: string;
   at: number[];
   /** strong は1つでも、weak は2つ以上そろったら証明書に出す */
@@ -212,6 +214,61 @@ export function findRegularity(events: readonly LogEvent[]): RegularityFinding[]
     const chars = events.reduce((n, e) => n + (e[1] === "m" ? e[2].length : e[1] === "t" ? (e[4] as string).length : 0), 0);
     if (chars >= 150 && mid === 0 && long >= 2) {
       out.push({ kind: "pause_shape", detail: "2秒〜2分の手が止まる時間が一度もなく、止まるときは毎回2分以上です", at: [], strength: "strong" });
+    }
+  }
+
+  /* 6c. 考える間がまったくない（150文字以上を、2秒以上止まらずに書き切る） */
+  /* 6d. 単語を打っている途中（読みの途中）で止まる。人は言葉の切れ目で考えるので、読みの途中で何度も止まらない */
+  {
+    const acts = events.filter((e) => e[1] === "k" || e[1] === "t" || e[1] === "c" || e[1] === "d" || e[1] === "m");
+    // 止まったとみなす長さは、その人のふつうの打鍵間隔の8倍以上（遅い人は指を探す間も長いので）
+    const kt = events.filter((e) => e[1] === "k").map((e) => e[0]);
+    const kiv = kt
+      .slice(1)
+      .map((t, i) => t - kt[i])
+      .filter((d) => d > 0)
+      .sort((a, b) => a - b);
+    const kmed = kiv[Math.floor(kiv.length / 2)] ?? 200;
+    const pauseMs = Math.max(2000, kmed * 8);
+    let any = false;
+    let mid = 0;
+    let total = 0;
+    const midAt: number[] = [];
+    let composing = false;
+    let readingLen = 0;
+    for (let i = 0; i < acts.length; i++) {
+      const e = acts[i];
+      if (i > 0) {
+        const g = e[0] - acts[i - 1][0];
+        if (g >= 1500) any = true;
+        if (g >= pauseMs) {
+          if (g < 120_000) {
+            total++;
+            // 読みを2文字以上打ったあと、まだ変換も確定もしていないところで止まった
+            if (composing && readingLen >= 2) {
+              mid++;
+              if (midAt.length < 20) midAt.push(acts[i - 1][0]);
+            }
+          }
+        }
+      }
+      if (e[1] === "c") {
+        const text = e[4] as string;
+        composing = true;
+        if (/^[ぁ-ゖa-z]+$/.test(text)) readingLen = Math.max(readingLen, 1) + 0; // 差分でも続いていれば読みの途中
+        readingLen += [...text].length > 0 ? 1 : 0;
+        if (/[\u3400-\u9fff]/.test(text)) composing = false; // 変換したあとは読みの途中ではない
+      } else if (e[1] === "m" || e[1] === "t") {
+        composing = false;
+        readingLen = 0;
+      }
+    }
+    const chars = events.reduce((n, e) => n + (e[1] === "m" ? e[2].length : e[1] === "t" ? (e[4] as string).length : 0), 0);
+    if (chars >= 150 && !any) {
+      out.push({ kind: "no_pause", detail: `${chars}文字を、一度も1.5秒以上止まらずに書いています`, at: [], strength: "weak" });
+    }
+    if (total >= 8 && mid / total > 0.5) {
+      out.push({ kind: "midword_pause", detail: `手が止まった${total}回のうち${mid}回が、言葉を打っている途中です`, at: midAt, strength: "strong" });
     }
   }
 
