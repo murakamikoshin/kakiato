@@ -25,7 +25,7 @@ export default function HomePage() {
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 md:grid-cols-[1fr_auto] md:gap-16 md:pt-20">
         <div className="max-w-xl">
           <h1 className="font-mincho text-[2.25rem] font-semibold leading-[1.35] tracking-[0.02em] sm:text-display">
-            書いた過程ごと、
+            書いた跡ごと、
             <br />
             文章を渡す。
           </h1>

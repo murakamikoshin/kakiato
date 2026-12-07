@@ -1,4 +1,4 @@
-# 書いた証（kaita-akashi）
+# カキアト（kakiato）
 
 日本語の文章を書いた過程（入力・IME変換・削除・ペースト）を記録して、ログイン不要で見られる証明書（早送り再生と指標）を発行する Web アプリ。
 
@@ -24,7 +24,7 @@
 
 ### 2. Stripe
 
-1. 商品「書いた証 Pro」を作り、価格「月額 480円（税込）」を作る。価格IDを `STRIPE_PRICE_PRO_MONTHLY` に設定。
+1. 商品「カキアト Pro」を作り、価格「月額 480円（税込）」を作る。価格IDを `STRIPE_PRICE_PRO_MONTHLY` に設定。
 2. Webhook エンドポイント `https://<本番>/api/stripe/webhook` を作り、次のイベントを送るようにする。
    `checkout.session.completed` / `customer.subscription.created` / `customer.subscription.updated` / `customer.subscription.deleted`
 3. Customer Portal を有効にする（解約・支払い方法の変更を許可）。

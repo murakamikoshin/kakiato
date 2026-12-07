@@ -4,7 +4,7 @@ import { formatDuration, num } from "@/lib/format";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "書いた証 執筆記録";
+export const alt = "カキアト 執筆記録";
 
 /** 必要な文字だけを含む日本語フォントを取得する */
 async function loadFont(text: string, weight: 400 | 600): Promise<ArrayBuffer | null> {
@@ -31,7 +31,7 @@ export default async function OgImage({ params }: { params: Promise<{ slug: stri
         [`${num(c.metrics.imeCommits)}`, "変換の確定"],
       ]
     : [];
-  const text = `書いた証の執筆記録${title}${lines.flat().join("")}0123456789,時間分秒回`;
+  const text = `カキアトの執筆記録${title}${lines.flat().join("")}0123456789,時間分秒回`;
   const [regular, bold] = await Promise.all([loadFont(text, 400), loadFont(text, 600)]);
   const fonts = [
     ...(regular ? [{ name: "Serif", data: regular, weight: 400 as const }] : []),
@@ -45,7 +45,7 @@ export default async function OgImage({ params }: { params: Promise<{ slug: stri
           <div style={{ width: 40, height: 40, border: "2px solid #2f6f62", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff" }}>
             <div style={{ width: 14, height: 14, background: "#2f6f62" }} />
           </div>
-          書いた証の執筆記録
+          カキアトの執筆記録
         </div>
         <div style={{ marginTop: 56, fontSize: 64, fontWeight: 600, lineHeight: 1.3, display: "flex" }}>{title}</div>
         <div style={{ marginTop: "auto", display: "flex", gap: 56, borderTop: "2px solid #b8d3ca", paddingTop: 36 }}>

@@ -263,7 +263,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 function Done({ slug }: { slug: string }) {
   const url = `${window.location.origin}/c/${slug}`;
-  const badge = `<a href="${url}"><img src="${url}/badge.svg" alt="書いた証 執筆記録" height="28"></a>`;
+  const badge = `<a href="${url}"><img src="${url}/badge.svg" alt="カキアト 執筆記録" height="32"></a>`;
   return (
     <div className="space-y-5">
       <p className="text-ink-2">URLを渡せば、ログインなしで見られます。</p>

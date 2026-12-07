@@ -6,7 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "料金", description: "書いた証の料金プラン。証明書の発行は月3件まで無料、Proは月480円で無制限。" };
+export const metadata: Metadata = { title: "料金", description: "カキアトの料金プラン。証明書の発行は月3件まで無料、Proは月480円で無制限。" };
 
 async function currentPlan() {
   if (!isSupabaseConfigured) return null;

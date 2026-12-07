@@ -148,7 +148,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
         <aside className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-ink-2">
           <span className="flex items-center gap-2">
             <LogoMark size={20} />
-            書いた証でつくられたページです
+            カキアトでつくられたページです
           </span>
           <Link href="/" className="text-rokusho underline underline-offset-4">
             自分も使ってみる

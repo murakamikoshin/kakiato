@@ -1,4 +1,4 @@
--- 書いた証：初期スキーマ
+-- カキアト：初期スキーマ
 -- Supabase の SQL Editor で実行するか、supabase db push で適用する。
 
 -- ───────────────────────── プロフィール
@@ -28,6 +28,8 @@ for each row execute function public.handle_new_user();
 create table public.documents (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles on delete cascade,
+  -- 記録の種類。いまは文章のみ。イラスト（drawing）などを足すときはここを広げる
+  kind text not null default 'text' check (kind in ('text')),
   title text not null default '' check (char_length(title) <= 120),
   content text not null default '',
   use_case text,
