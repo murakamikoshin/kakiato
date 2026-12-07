@@ -154,13 +154,14 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           書いている様子
         </h2>
         <p className="mt-1 text-sm text-ink-2">
-          下線は変換中、黄色はペースト。{!data.showContent && "本文は非公開のため●で表示。"}
+          下線は変換中、黄色はペースト。{citedChars > 0 && "緑は出典で確かめた引用。"}{!data.showContent && "本文は非公開のため●で表示。"}
         </p>
         <CertificatePlayer
           logUrl={data.logUrl}
           events={data.events}
           masked={!data.showContent}
           flags={data.flags}
+          quotedAt={(data.sources ?? []).filter((x) => x.cited).flatMap((x) => x.at ?? [])}
         />
       </section>
 

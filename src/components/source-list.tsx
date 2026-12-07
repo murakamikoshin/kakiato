@@ -7,6 +7,8 @@ export interface SourceItem {
   status: "matched" | "not_found" | "unreachable";
   chars: number;
   cited: boolean;
+  /** 見つかった貼り付けの時刻（再生で色を分ける） */
+  at?: number[];
 }
 
 function statusText(s: SourceItem): string {

@@ -19,9 +19,10 @@ export function isPrivateAddress(ip: string): boolean {
 }
 
 const MAX_BYTES = 3_000_000;
+const MAX_PDF_BYTES = 15_000_000;
 const TIMEOUT_MS = 8000;
 
-async function safeGet(url: string, hops = 0): Promise<{ text: string; contentType: string } | null> {
+async function safeGet(url: string, hops = 0): Promise<{ text: string; contentType: string; bytes?: Uint8Array } | null> {
   const host = hostOf(url);
   if (!host || hops > 3) return null;
   const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
@@ -32,7 +33,7 @@ async function safeGet(url: string, hops = 0): Promise<{ text: string; contentTy
     const res = await fetch(url, {
       redirect: "manual",
       signal: ctrl.signal,
-      headers: { "user-agent": "KakiatoSourceCheck/1.0 (+https://kakiato.jp)", accept: "text/html,text/plain;q=0.9" },
+      headers: { "user-agent": "KakiatoSourceCheck/1.0 (+https://kakiato.jp)", accept: "text/html,text/plain;q=0.9,application/pdf;q=0.8" },
     });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");
@@ -40,7 +41,9 @@ async function safeGet(url: string, hops = 0): Promise<{ text: string; contentTy
     }
     if (!res.ok || !res.body) return null;
     const contentType = res.headers.get("content-type") ?? "";
-    if (!/text\/(html|plain)|application\/(xhtml\+xml|json)/.test(contentType)) return null;
+    const isPdf = /application\/pdf/.test(contentType);
+    if (!isPdf && !/text\/(html|plain)|application\/(xhtml\+xml|json)/.test(contentType)) return null;
+    const limit = isPdf ? MAX_PDF_BYTES : MAX_BYTES;
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -48,13 +51,14 @@ async function safeGet(url: string, hops = 0): Promise<{ text: string; contentTy
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX_BYTES) {
+      if (size > limit) {
         ctrl.abort();
         return null;
       }
       chunks.push(value);
     }
     const buf = Buffer.concat(chunks);
+    if (isPdf) return { text: "", contentType, bytes: new Uint8Array(buf) };
     const charset = /charset=([\w-]+)/i.exec(contentType)?.[1] ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.toString("latin1"))?.[1] ?? "utf-8";
     let text: string;
     try {
@@ -67,6 +71,18 @@ async function safeGet(url: string, hops = 0): Promise<{ text: string; contentTy
     return null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** PDF から文字を取り出す（画像だけのPDFは読めない） */
+async function pdfToText(bytes: Uint8Array): Promise<string | null> {
+  try {
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(bytes);
+    const { text } = await extractText(pdf, { mergePages: true });
+    return text.trim() ? text : null;
+  } catch {
+    return null;
   }
 }
 
@@ -103,5 +119,6 @@ export async function fetchSource(url: string, writingStartedAt: Date): Promise<
   if (kind === "wikipedia") return { url, kind, text: await wikipediaBefore(url, writingStartedAt) };
   const r = await safeGet(url);
   if (!r) return { url, kind, text: null };
+  if (r.bytes) return { url, kind, text: await pdfToText(r.bytes) };
   return { url, kind, text: /html|xml/.test(r.contentType) ? htmlToText(r.text) : r.text };
 }

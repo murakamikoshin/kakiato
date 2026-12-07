@@ -19,7 +19,7 @@ export function replayText(events: readonly LogEvent[]): string {
 }
 
 /** 1文字ごとの見た目の属性 */
-export const CharMark = { None: 0, Paste: 1, Other: 2 } as const;
+export const CharMark = { None: 0, Paste: 1, Other: 2, Quote: 3 } as const;
 
 export interface Frame {
   /** この状態になった時刻 */
@@ -42,13 +42,17 @@ export class Replayer {
   private checkpoints: Frame[] = [];
   private static readonly EVERY = 400;
 
-  constructor(events: readonly LogEvent[]) {
+  /** 出典で確かめた（または「引用として貼り付け」た）貼り付けの時刻 */
+  private readonly quotedAt: ReadonlySet<number>;
+
+  constructor(events: readonly LogEvent[], quotedAt: ReadonlySet<number> = new Set()) {
     this.events = events;
+    this.quotedAt = quotedAt;
     this.duration = events.length ? events[events.length - 1][0] : 0;
     let f = Replayer.empty();
     this.checkpoints.push(Replayer.clone(f));
     for (let i = 0; i < events.length; i++) {
-      f = Replayer.step(f, events[i], i + 1);
+      f = Replayer.step(f, events[i], i + 1, quotedAt);
       if ((i + 1) % Replayer.EVERY === 0) this.checkpoints.push(Replayer.clone(f));
     }
   }
@@ -62,7 +66,7 @@ export class Replayer {
   }
 
   /** イベントを1つ進める（f を書き換えずに新しい Frame を返す） */
-  static step(f: Frame, e: LogEvent, index: number): Frame {
+  static step(f: Frame, e: LogEvent, index: number, quotedAt: ReadonlySet<number> = new Set()): Frame {
     const next: Frame = { ...f, t: e[0], index };
     if (e[1] === "m") {
       next.composing = null;
@@ -73,7 +77,14 @@ export class Replayer {
     const del = e[3];
     const ins = insertedText(e);
     next.text = applyTo(f.text, e);
-    const mark = e[1] === "p" || e[1] === "o" ? (e[1] === "p" && e[5] === 1 ? CharMark.None : CharMark.Paste) : e[1] === "x" ? CharMark.Other : CharMark.None;
+    const mark =
+      e[1] === "p" || e[1] === "o"
+        ? (e[1] === "p" && e[5] === 1) || quotedAt.has(e[0])
+          ? CharMark.Quote
+          : CharMark.Paste
+        : e[1] === "x"
+          ? CharMark.Other
+          : CharMark.None;
     const marks = new Uint8Array(next.text.length);
     marks.set(f.marks.subarray(0, from), 0);
     marks.fill(mark, from, from + ins.length);
@@ -104,7 +115,7 @@ export class Replayer {
     for (let i = cp.index; i < this.events.length; i++) {
       const e = this.events[i];
       if (e[0] > t) break;
-      f = Replayer.step(f, e, i + 1);
+      f = Replayer.step(f, e, i + 1, this.quotedAt);
     }
     f.t = t;
     return f;

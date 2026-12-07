@@ -54,6 +54,8 @@ export interface SourceResult {
   chars: number;
   /** 引用として認めたか（確認できる出典で見つかったときだけ） */
   cited: boolean;
+  /** 見つかった貼り付けの時刻 */
+  at: number[];
 }
 
 /** 参考資料のURLを読みに行き、貼り付けた文章が本当にあるかを確かめる */
@@ -65,13 +67,13 @@ async function evaluateSources(urls: string[], events: LogEvent[], startedAt: Da
   for (const f of fetched) {
     if (!f) continue;
     if (f.text === null) {
-      results.push({ url: f.url, kind: f.kind, status: "unreachable", chars: 0, cited: false });
+      results.push({ url: f.url, kind: f.kind, status: "unreachable", chars: 0, cited: false, at: [] });
       continue;
     }
     const m = matchPastes(events, [f.text]);
     const cited = m.citedAt.length > 0 && f.kind !== "other";
     if (cited) for (const t of m.citedAt) citedAt.add(t);
-    results.push({ url: f.url, kind: f.kind, status: m.citedAt.length ? "matched" : "not_found", chars: m.perSource[0], cited });
+    results.push({ url: f.url, kind: f.kind, status: m.citedAt.length ? "matched" : "not_found", chars: m.perSource[0], cited, at: m.citedAt });
   }
   return { results, citedAt };
 }

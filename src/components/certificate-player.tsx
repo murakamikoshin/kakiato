@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { decodeLogResponse } from "@/lib/log/codec";
 import type { Flag, LogEvent } from "@/lib/log/types";
 import { Timelapse } from "./timelapse";
@@ -10,12 +10,16 @@ export function CertificatePlayer({
   events: initial,
   masked,
   flags,
+  quotedAt: quoted = [],
 }: {
   logUrl?: string;
   events?: LogEvent[];
   masked: boolean;
   flags: Flag[];
+  /** 出典で確かめた引用の時刻 */
+  quotedAt?: number[];
 }) {
+  const quotedAt = useMemo(() => new Set(quoted), [quoted.join(",")]);
   const [events, setEvents] = useState<LogEvent[] | null>(initial ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,5 +50,5 @@ export function CertificatePlayer({
     );
   }
   const markers = flags.flatMap((f) => (f.at ?? []).map((at) => ({ at, label: f.message })));
-  return <Timelapse className="mt-4" events={events} variant="page" masked={masked} markers={markers} startAtEnd />;
+  return <Timelapse className="mt-4" events={events} variant="page" masked={masked} markers={markers} startAtEnd quotedAt={quotedAt} />;
 }

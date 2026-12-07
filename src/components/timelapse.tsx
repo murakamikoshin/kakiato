@@ -31,6 +31,8 @@ export interface TimelapseProps {
   markers?: { at: number; label: string }[];
   aside?: (f: Frame) => ReactNode;
   className?: string;
+  /** 引用として色を分ける貼り付けの時刻 */
+  quotedAt?: ReadonlySet<number>;
 }
 
 function useReducedMotion() {
@@ -58,8 +60,9 @@ export function Timelapse({
   startAtEnd = false,
   aside,
   className = "",
+  quotedAt,
 }: TimelapseProps) {
-  const replayer = useMemo(() => new Replayer(events), [events]);
+  const replayer = useMemo(() => new Replayer(events, quotedAt), [events, quotedAt]);
   const duration = replayer.duration;
   const reduced = useReducedMotion();
   const [t, setT] = useState(() => (startAtEnd ? replayer.duration : 0));
@@ -226,6 +229,7 @@ function charClass(frame: Frame, i: number) {
     composing: frame.composing !== null && i >= frame.composing[0] && i < frame.composing[1],
     paste: frame.marks[i] === CharMark.Paste,
     other: frame.marks[i] === CharMark.Other,
+    quote: frame.marks[i] === CharMark.Quote,
   };
 }
 
@@ -260,6 +264,7 @@ function GenkoView({ frame, cols, rows, masked }: { frame: Frame; cols: number; 
         key={k}
         data-composing={cls?.composing || undefined}
         data-paste={cls?.paste || cls?.other || undefined}
+        data-quote={cls?.quote || undefined}
         data-caret={k === caretCell || undefined}
       >
         {c?.ch}
@@ -295,14 +300,15 @@ function PageView({ frame, masked }: { frame: Frame; masked: boolean }) {
   const text = frame.text;
   const flush = (k: number) => {
     if (!buf) return;
-    const [composing, paste, other] = key.split("");
+    const [composing, paste, other, quote] = key.split("");
     parts.push(
       <span
         key={k}
         className={
           (composing === "1" ? "underline decoration-rokusho underline-offset-4 text-ink-2 " : "") +
           (paste === "1" ? "bg-caution-soft " : "") +
-          (other === "1" ? "bg-danger-soft " : "")
+          (other === "1" ? "bg-danger-soft " : "") +
+          (quote === "1" ? "bg-rokusho-soft " : "")
         }
       >
         {buf}
@@ -316,7 +322,7 @@ function PageView({ frame, masked }: { frame: Frame; masked: boolean }) {
       parts.push(<span key={`c${i}`} ref={caretRef} className="kaita-caret" />);
     }
     const c = charClass(frame, i);
-    const k = `${c.composing ? 1 : 0}${c.paste ? 1 : 0}${c.other ? 1 : 0}`;
+    const k = `${c.composing ? 1 : 0}${c.paste ? 1 : 0}${c.other ? 1 : 0}${c.quote ? 1 : 0}`;
     if (k !== key) {
       flush(i);
       key = k;

@@ -102,6 +102,9 @@
   .genko > span[data-paste] {
     background: var(--color-caution-soft);
   }
+  .genko > span[data-quote] {
+    background: var(--color-rokusho-soft);
+  }
   .genko > span[data-caret]::after {
     content: "";
     width: 2px;
