@@ -72,6 +72,11 @@ export class Recorder {
     this.emit([this.now(), away ? "b" : "f"]);
   }
 
+  /** 記録を始めたときに一度だけ呼ぶ。自動操作の兆候を残す */
+  start() {
+    if (typeof navigator !== "undefined" && navigator.webdriver) this.emit([this.now(), "a", "webdriver"]);
+  }
+
   extension(): Extension {
     const self = this;
     return [

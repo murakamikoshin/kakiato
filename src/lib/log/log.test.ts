@@ -60,6 +60,30 @@ describe("フラグ", () => {
     expect(codes).toContain("burst_after_away");
     expect(codes).toContain("untrusted_input");
   });
+  it("IMEを通らない日本語を検出する（ブラウザ操作AIの典型）", () => {
+    const log: LogEvent[] = [[0, "t", 0, 0, "朝、窓を開けると金木犀の匂いがした。毎年この季節になると祖母の家を思い出す。"]];
+    expect(analyze(log).flags.map((f) => f.code)).toContain("no_ime_japanese");
+  });
+  it("IMEを通った日本語は数えない", () => {
+    expect(analyze(generateSampleLog()).flags.map((f) => f.code)).not.toContain("no_ime_japanese");
+  });
+  it("自動操作のブラウザを検出する", () => {
+    expect(analyze([[0, "a", "webdriver"]]).flags.map((f) => f.code)).toContain("automation");
+  });
+  it("見ながら打ち写すパターンを検出する", () => {
+    const log: LogEvent[] = [];
+    let t = 0;
+    let len = 0;
+    for (let i = 0; i < 6; i++) {
+      log.push([(t += 1000), "b"], [(t += 5000), "f"]);
+      for (let k = 0; k < 20; k++) {
+        log.push([(t += 150), "k"], [t, "t", len, 0, "a"]);
+        len++;
+      }
+    }
+    log.push([(t += 1000), "b"]);
+    expect(analyze(log).flags.map((f) => f.code)).toContain("copy_pattern");
+  });
   it("機械的な打鍵を検出する", () => {
     const log: LogEvent[] = [];
     let text = "";

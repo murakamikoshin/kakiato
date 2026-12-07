@@ -29,6 +29,8 @@ export function isValidEvent(v: unknown): v is LogEvent {
     case "y":
     case "z":
       return v.length === 3 && int(v[2]);
+    case "a":
+      return v.length === 3 && typeof v[2] === "string" && v[2].length <= 40;
     default:
       return false;
   }
@@ -213,6 +215,55 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
 
   if (m.keystrokes >= 200 && m.keyIntervalCv !== null && m.keyIntervalCv < 0.15) {
     flags.push({ code: "robotic_rhythm", message: "打鍵の間隔が機械的に一定です。" });
+  }
+
+  // 日本語なのに、日本語入力（IME）を通らずに入った文字。
+  // 人が日本語を打つと必ず変換を通るので、ブラウザを操作するAIや自動入力の強い兆候になる
+  const JA = /[\u3040-\u30ff\u3400-\u9fff]/gu;
+  let jaDirect = 0;
+  const jaDirectAt: number[] = [];
+  for (const e of events) {
+    if (e[1] !== "t") continue;
+    const n = (e[4].match(JA) ?? []).length;
+    if (n >= 2) {
+      jaDirect += n;
+      jaDirectAt.push(e[0]);
+    }
+  }
+  if (jaDirect >= 30) {
+    flags.push({
+      code: "no_ime_japanese",
+      message: `日本語入力（変換）を通らずに入った日本語が${jaDirect}文字あります。自動入力の可能性があります。`,
+      at: jaDirectAt.slice(0, 20),
+    });
+  }
+
+  const auto = events.filter((e) => e[1] === "a");
+  if (auto.length) {
+    flags.push({ code: "automation", message: "自動操作されているブラウザで書かれた記録が含まれています。", at: auto.map((e) => e[0]) });
+  }
+
+  // ほかの画面と行き来しながら少しずつ入力する（見ながら打ち写す）パターン
+  const cycles: number[] = [];
+  for (let i = 0; i < events.length; i++) {
+    if (events[i][1] !== "f") continue;
+    const start = events[i][0];
+    let chars = 0;
+    for (let j = i + 1; j < events.length; j++) {
+      const e = events[j];
+      if (e[1] === "b") {
+        if (chars >= 15 && e[0] - start <= 90_000) cycles.push(start);
+        break;
+      }
+      chars += typedChars(e);
+    }
+  }
+  if (cycles.length >= 5) {
+    flags.push({
+      code: "copy_pattern",
+      message: `ほかの画面と行き来しながら少しずつ入力した場面が${cycles.length}回あります。`,
+      at: cycles,
+    });
   }
 
   if (m.charCount >= 1000 && (m.deleteCount + m.imeReconverts) / m.charCount < 0.01) {

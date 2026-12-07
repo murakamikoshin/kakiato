@@ -103,6 +103,7 @@ export function Writer(props: WriterProps) {
       });
       queue.current = q;
       recorder.current = rec;
+      rec.start();
 
       view.current = new EditorView({
         parent: host.current,
