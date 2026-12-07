@@ -61,5 +61,6 @@ export const getCertificate = cache(async (slug: string): Promise<CertificateDat
     sha256: r.log_sha256,
     logUrl: `${env.supabaseUrl}/storage/v1/object/public/logs/${r.log_path}`,
     watermark: r.plan !== "pro",
+    cardUrl: `/c/${slug}/card.png`,
   };
 });

@@ -56,6 +56,17 @@ Supabase 未設定でも、トップ・用途別ページ・料金・証明書�
 - `src/app/(site)/legal/tokushoho/page.tsx` の［運営者の氏名］［問い合わせ用のメールアドレス］
 - 利用規約・プライバシーポリシーの文面確認（専門家のチェックを推奨）
 
+## 証明書の画像・バッジ
+
+| URL | 内容 |
+|---|---|
+| `/c/[slug]/card.png` | 賞状型の証明書カード（1600×1132、QRコードつき）。保存・印刷・SNS用 |
+| `/c/[slug]/badge.svg` | 貼り付け用バッジ。`?style=rule`（既定）/ `seal` / `genko` |
+| `/c/[slug]/opengraph-image` | SNS共有時のOGP画像 |
+| `/demo-card` | 見本の証明書カード |
+
+バッジとエンブレムの文字は、閲覧側のフォントに左右されないようにパスにしてある（`src/lib/badge-glyphs.ts`、Noto Serif CJK JP／SIL OFL）。文字を足すときは `scripts/extract-glyphs.py` の `CHARS` に足して再生成する。
+
 ## しくみ
 
 ```

@@ -22,6 +22,7 @@ export default function DemoPage() {
         sha256: null,
         events,
         watermark: true,
+        cardUrl: "/demo-card",
       }}
     />
   );

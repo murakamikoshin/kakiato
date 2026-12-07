@@ -263,12 +263,15 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 function Done({ slug }: { slug: string }) {
   const url = `${window.location.origin}/c/${slug}`;
-  const badge = `<a href="${url}"><img src="${url}/badge.svg" alt="カキアト 執筆記録" height="32"></a>`;
+  const badge = `<a href="${url}"><img src="${url}/badge.svg" alt="カキアト 執筆記録" height="30"></a>`;
   return (
     <div className="space-y-5">
       <p className="text-ink-2">URLを渡せば、ログインなしで見られます。</p>
       <CopyField label="証明書のURL" value={url} />
       <CopyField label="バッジのHTML" value={badge} />
+      <a href={`/c/${slug}/card.png`} download className="inline-block text-sm text-rokusho underline underline-offset-4">
+        証明書を画像で保存
+      </a>
       <div className="flex flex-wrap justify-end gap-3 pt-2">
         <ButtonLink href="/dashboard" variant="secondary">
           一覧に戻る

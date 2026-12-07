@@ -1,4 +1,5 @@
-import { CircleCheck, Download, TriangleAlert } from "lucide-react";
+import { CircleCheck, Download, ImageDown, TriangleAlert } from "lucide-react";
+import { emblem } from "@/lib/badge";
 import Link from "next/link";
 import type { Flag, Metrics } from "@/lib/log/types";
 import { formatDate, formatDuration, genkoSheets, num } from "@/lib/format";
@@ -19,6 +20,8 @@ export interface CertificateData {
   logUrl?: string;
   events?: LogEvent[];
   watermark: boolean;
+  /** 証明書カード（PNG）のURL */
+  cardUrl?: string;
 }
 
 function summary(m: Metrics) {
@@ -42,12 +45,29 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
   const author = data.displayName || "書き手";
   return (
     <article className="mx-auto max-w-5xl px-5 pb-10 pt-10 sm:pt-14">
-      <header className="max-w-3xl">
+      <header className="grid items-start gap-8 md:grid-cols-[1fr_auto]">
+        <div className="max-w-3xl">
         <p className="text-sm text-ink-2">
           {demo ? "証明書の見本（架空の記録）" : `${author}の執筆記録${data.publishedAt ? `　${formatDate(data.publishedAt)}公開` : ""}`}
         </p>
         <h1 className="mt-3 font-mincho text-title font-semibold sm:text-[2.25rem] sm:leading-snug">{data.title || "無題"}</h1>
         <p className="mt-6 font-mincho text-xl leading-[1.9] text-ink sm:text-[1.375rem]">{summary(m)}</p>
+        {data.cardUrl && (
+          <a
+            href={data.cardUrl}
+            download
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-sheet px-4 text-sm font-medium hover:border-ink-3"
+          >
+            <ImageDown size={16} aria-hidden="true" />
+            証明書を画像で保存
+          </a>
+        )}
+        </div>
+        <div
+          className="hidden md:block"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: emblem(num(m.charCount), 148) }}
+        />
       </header>
 
       <section aria-labelledby="flags" className="mt-8 max-w-3xl">
