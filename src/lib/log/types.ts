@@ -67,7 +67,8 @@ export type FlagCode =
   | "automation"
   | "copy_pattern"
   | "habit_mismatch"
-  | "pre_existing";
+  | "pre_existing"
+  | "too_regular";
 
 export interface Flag {
   code: FlagCode;

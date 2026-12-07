@@ -1,3 +1,4 @@
+import { findRegularity, isSuspicious } from "./regularity";
 import { replayText, ReplayError } from "./replay";
 import { insertedText, isChange, type Analysis, type Flag, type LogEvent, type Metrics } from "./types";
 
@@ -224,6 +225,15 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
 
   if (m.keystrokes >= 200 && m.keyIntervalCv !== null && m.keyIntervalCv < 0.15) {
     flags.push({ code: "robotic_rhythm", message: "打鍵の間隔が機械的に一定です。" });
+  }
+
+  const regular = findRegularity(events);
+  if (isSuspicious(regular)) {
+    flags.push({
+      code: "too_regular",
+      message: `書き方に不自然な規則性があります。${regular.map((f) => f.detail).join("。")}。`,
+      at: [...new Set(regular.flatMap((f) => f.at))].sort((a, b) => a - b).slice(0, 30),
+    });
   }
 
   // 日本語なのに、日本語入力（IME）を通らずに入った文字。
