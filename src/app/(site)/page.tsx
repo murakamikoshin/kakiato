@@ -22,34 +22,43 @@ const STEPS = [
 export default function HomePage() {
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] md:gap-14 md:pt-16">
-        <div className="max-w-xl">
-          <h1 className="font-mincho text-[2.25rem] font-semibold leading-[1.35] tracking-[0.02em] sm:text-display">
-            書いた跡ごと、
-            <br />
-            文章を渡す。
-          </h1>
-          <p className="mt-6 text-[1.0625rem] leading-[1.95] text-ink-2">
-            入力・変換・書き直しを記録して、白紙から完成までを再生できる証明書にします。
-          </p>
-          <h2 id="use" className="mt-10 scroll-mt-20 text-sm font-medium text-ink-2">何に使いますか</h2>
-          <div className="mt-3">
+      <section className="border-b border-line">
+        <div className="mx-auto grid min-h-[calc(100svh-7rem)] max-w-6xl content-center items-center gap-12 px-5 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] md:gap-14 md:py-20">
+          <div>
+            <h1 className="font-mincho text-[2.75rem] font-semibold leading-[1.25] tracking-[0.02em] sm:text-[4rem] lg:text-[4.75rem]">
+              AIを使わずに
+              <br />
+              書いたと、
+              <br />
+              証明する。
+            </h1>
+            <p className="mt-8 max-w-[34rem] text-[1.0625rem] leading-[1.95] text-ink-2 sm:text-lg">
+              入力・変換・書き直しを記録して、白紙から完成までを再生できる証明書にします。URLを貼るだけで、読む人が確かめられます。
+            </p>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
+              <form action={startWriting}>
+                <Button size="lg" type="submit">
+                  登録せずに書き始める
+                </Button>
+              </form>
+              <ButtonLink href="/demo" variant="secondary" size="lg">
+                証明書の見本を見る
+              </ButtonLink>
+            </div>
+            <p className="mt-4 text-sm text-ink-3">月3件まで無料</p>
+          </div>
+          <div className="w-full overflow-hidden">
+            <HeroReplay />
+          </div>
+        </div>
+      </section>
+
+      <section id="use" className="scroll-mt-16 bg-sheet/50">
+        <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+          <h2 className="font-mincho text-title font-semibold">何に使いますか</h2>
+          <div className="mt-8">
             <UseCasePicker />
           </div>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <form action={startWriting}>
-              <Button size="lg" type="submit">
-                登録せずに書き始める
-              </Button>
-            </form>
-            <ButtonLink href="/demo" variant="secondary" size="lg">
-              証明書の見本を見る
-            </ButtonLink>
-          </div>
-          <p className="mt-4 text-sm text-ink-3">月3件まで無料</p>
-        </div>
-        <div className="w-full max-w-[32rem] justify-self-center overflow-hidden md:justify-self-end">
-          <HeroReplay />
         </div>
       </section>
 

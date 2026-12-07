@@ -15,7 +15,7 @@ export const USE_CASE_ICONS: Record<UseCaseId, LucideIcon> = {
 export function UseCaseTiles({ wrap }: { wrap: (id: UseCaseId, className: string, children: ReactNode) => ReactNode }) {
   const order: UseCaseId[] = ["novel", "writer", "essay", "contest", "exam", "all"];
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
       {order.map((id) => {
         const u = USE_CASES.find((x) => x.id === id)!;
         const Icon = USE_CASE_ICONS[id];
