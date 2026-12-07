@@ -163,7 +163,7 @@ function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1fr_auto_auto] md:gap-20">
         <div>
           <Logo />
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-3">β版です。記録はAIを使っていないことの保証ではありません。</p>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-3">β版です。貼り付けや自動入力は記録で確かめられます。AIの文章を見ながら手で打ち直したかどうかまでは分かりません。</p>
         </div>
         <FooterCol title="サービス" links={[["#demo", "証明書の見本"], ["#pricing", "料金"], ["#mine", "自分の文章"]]} />
         <FooterCol title="このサイトについて" links={[["#terms", "利用規約"], ["#privacy", "プライバシーポリシー"], ["#settings", "設定"]]} />

@@ -1,6 +1,7 @@
 import { CircleCheck, Download, ImageDown, Info, MessageSquareText, TriangleAlert } from "lucide-react";
 import { splitFlags } from "@/lib/log/severity";
 import { SourceList, type SourceItem } from "./source-list";
+import { CompositionBar } from "./composition-bar";
 import { emblem } from "@/lib/badge";
 import Link from "next/link";
 import type { HabitMatch } from "@/lib/log/habit";
@@ -57,6 +58,7 @@ function Row({ label, value, note }: { label: string; value: string; note: strin
 export function Certificate({ data, demo = false }: { data: CertificateData; demo?: boolean }) {
   const { strong, soft } = splitFlags(data.flags);
   const citedChars = (data.sources ?? []).filter((x) => x.cited).reduce((n, x) => n + x.chars, 0);
+  const quotedAt = (data.sources ?? []).filter((x) => x.cited).flatMap((x) => x.at ?? []);
   const m = data.metrics;
   const author = data.displayName || "書き手";
   return (
@@ -69,6 +71,9 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
         </p>
         <h1 className="mt-3 font-mincho text-title font-semibold sm:text-[2.25rem] sm:leading-snug">{data.title || "無題"}</h1>
         <p className="mt-6 font-mincho text-xl leading-[1.9] text-ink sm:text-[1.375rem]">{summary(m, data.flags)}</p>
+        <div className="mt-6 max-w-xl">
+          <CompositionBar logUrl={data.logUrl} events={data.events} quotedAt={quotedAt} />
+        </div>
         {data.onSaveCard && (
           <button
             type="button"
@@ -161,7 +166,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           events={data.events}
           masked={!data.showContent}
           flags={data.flags}
-          quotedAt={(data.sources ?? []).filter((x) => x.cited).flatMap((x) => x.at ?? [])}
+          quotedAt={quotedAt}
         />
       </section>
 
@@ -219,7 +224,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           この記録について
         </h2>
         <p className="mt-2 leading-relaxed">
-          書いた過程の記録で、AIを使っていないことの保証ではありません。公開後は本文も記録も変更できません。
+          この記録で確かめられるのは、本文がこのエディタで打たれたこと、貼り付けや自動入力があったかどうか、公開後に書き換えられていないことです。AIの文章を見ながら手で打ち直したかどうかまでは分かりません。
         </p>
         {data.sha256 && (
           <div className="mt-4 space-y-2">
