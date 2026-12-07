@@ -11,10 +11,10 @@ export function DocActions({ id, status }: { id: string; status: string }) {
   if (confirm) {
     const text =
       confirm === "unpublish"
-        ? "証明書を非公開にします。URLを開いても見られなくなり、元には戻せません。"
+        ? "非公開にすると元に戻せません。"
         : status === "draft"
-          ? "下書きと記録を削除します。元には戻せません。"
-          : "文章を削除します。公開中の証明書も見られなくなります。";
+          ? "削除すると元に戻せません。"
+          : "証明書も見られなくなります。元に戻せません。";
     return (
       <div className="flex w-full flex-wrap items-center justify-end gap-3 rounded-md bg-danger-soft px-4 py-3 sm:w-auto">
         <p className="text-sm text-danger">{text}</p>

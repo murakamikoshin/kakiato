@@ -7,15 +7,15 @@ import { Button, ButtonLink } from "@/components/ui/button";
 const STEPS = [
   {
     title: "ふだん通りに書く",
-    body: "登録なしで書き始められます。入力・変換・削除・ペーストが、裏で自動的に記録されます。",
+    body: "登録なしで書けます。操作は自動で記録されます。",
   },
   {
     title: "書き終えたら公開する",
-    body: "公開ボタンを押すと、記録を確認して証明書を発行します。本文を見せない設定もできます。",
+    body: "記録を確認して、証明書を発行します。本文を伏せることもできます。",
   },
   {
     title: "URLを渡す",
-    body: "証明書はログインなしで誰でも見られます。あらすじ、納品メッセージ、提出フォームに貼るだけです。",
+    body: "相手はログインなしで見られます。",
   },
 ];
 
@@ -30,7 +30,7 @@ export default function HomePage() {
             文章を渡す。
           </h1>
           <p className="mt-6 text-[1.0625rem] leading-[1.95] text-ink-2">
-            入力・変換・書き直しをそのまま記録して、白紙から完成までを早送りで見せられる証明書をつくります。日本語の入力に合わせた、執筆記録のエディタです。
+            入力・変換・書き直しを記録して、白紙から完成までを再生できる証明書にします。
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <form action={startWriting}>
@@ -42,7 +42,7 @@ export default function HomePage() {
               証明書の見本を見る
             </ButtonLink>
           </div>
-          <p className="mt-4 text-sm text-ink-3">証明書の発行は月3件まで無料です。</p>
+          <p className="mt-4 text-sm text-ink-3">月3件まで無料</p>
         </div>
         <div className="w-full max-w-[32rem] justify-self-center overflow-hidden md:justify-self-end">
           <HeroReplay />
@@ -52,7 +52,6 @@ export default function HomePage() {
       <section id="use" className="scroll-mt-16 border-t border-line bg-sheet/50">
         <div className="mx-auto max-w-6xl px-5 py-16">
           <h2 className="font-mincho text-title font-semibold">何に使いますか</h2>
-          <p className="mt-2 text-ink-2">選んだ用途に合わせて、文字数の数え方や証明書の文言を変えます。あとから変えられます。</p>
           <div className="mt-8">
             <UseCasePicker />
           </div>
@@ -63,10 +62,7 @@ export default function HomePage() {
         <div className="grid gap-12 md:grid-cols-[22rem_1fr]">
           <div>
             <h2 className="font-mincho text-title font-semibold">証明書に載ること</h2>
-            <p className="mt-3 leading-relaxed text-ink-2">
-              受け取った人が一目でわかるように、まず一文で要約し、その下に再生と数字を並べます。
-            </p>
-            <Link href="/demo" className="mt-4 inline-block text-rokusho underline underline-offset-4">
+            <Link href="/demo" className="mt-3 inline-block text-rokusho underline underline-offset-4">
               見本の証明書を開く
             </Link>
           </div>
@@ -76,10 +72,10 @@ export default function HomePage() {
             </p>
             <dl className="mt-8 grid gap-x-10 gap-y-5 text-sm sm:grid-cols-2">
               {[
-                ["書いている様子", "白紙から完成までを早送りで再生。変換中の文字やペーストした部分も見えます。"],
-                ["変換し直した回数", "日本語入力で候補を選び直した回数。言葉を選んだ跡が数字で残ります。"],
-                ["実際に書いていた時間", "空白の時間や、ほかの画面を見ていた時間を除いた時間です。"],
-                ["確認してほしい点", "大きなペーストや、打鍵数に合わない入力があれば、該当箇所と一緒に示します。"],
+                ["書いている様子", "白紙から完成までを早送りで。"],
+                ["変換し直した回数", "言葉を選び直した跡。"],
+                ["実際に書いていた時間", "休憩と離席を除いた時間。"],
+                ["確認してほしい点", "大きなペーストなどがあれば、その箇所を示します。"],
               ].map(([t, d]) => (
                 <div key={t}>
                   <dt className="font-medium text-ink">{t}</dt>
@@ -112,25 +108,23 @@ export default function HomePage() {
 
       <section className="mx-auto max-w-6xl px-5 py-20">
         <h2 className="font-mincho text-title font-semibold">記録でわかること、わからないこと</h2>
-        <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">
-          この記録は、AIを使っていないことを保証するものではありません。できることとできないことを、先にお伝えします。
-        </p>
+        <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">AIを使っていないことの保証ではありません。</p>
         <div className="mt-8 grid gap-10 md:grid-cols-2">
           <div>
             <h3 className="font-medium text-rokusho">わかること</h3>
             <ul className="mt-3 space-y-2.5 text-[0.9375rem] leading-relaxed text-ink">
-              <li>文章がこのエディタの中で、少しずつ書かれたこと</li>
-              <li>どこをペーストしたか、どれだけ書き直したか</li>
-              <li>キーボードや日本語入力以外の方法で入った文字があるか</li>
-              <li>公開後に本文や記録が書き換えられていないこと</li>
+              <li>このエディタで少しずつ書かれたこと</li>
+              <li>ペーストした箇所と、書き直した量</li>
+              <li>キーボード以外で入った文字</li>
+              <li>公開後に書き換えられていないこと</li>
             </ul>
           </div>
           <div>
             <h3 className="font-medium text-ink-2">わからないこと</h3>
             <ul className="mt-3 space-y-2.5 text-[0.9375rem] leading-relaxed text-ink-2">
-              <li>別の画面に出したAIの文章を見ながら、手で打ち直したかどうか</li>
-              <li>書いたのが本人かどうか（本人確認はしていません）</li>
-              <li>ほかのエディタで書いた下書きの内容</li>
+              <li>AIの文章を見ながら打ち直したか</li>
+              <li>書いたのが本人か</li>
+              <li>ほかで書いた下書き</li>
             </ul>
           </div>
         </div>
@@ -139,8 +133,8 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-5">
         <div className="flex flex-col items-start justify-between gap-6 border border-rokusho-rule bg-sheet px-6 py-10 sm:px-10 md:flex-row md:items-center">
           <div>
-            <h2 className="font-mincho text-2xl font-semibold">まずは一段落、書いてみてください。</h2>
-            <p className="mt-2 text-ink-2">登録は、証明書を公開するときだけで大丈夫です。</p>
+            <h2 className="font-mincho text-2xl font-semibold">まず一段落、書いてみる</h2>
+            <p className="mt-2 text-ink-2">登録は公開するときだけ。</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <form action={startWriting}>

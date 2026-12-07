@@ -13,7 +13,7 @@ export function ProfileForm({ displayName, useCase }: { displayName: string; use
     <form action={action} className="space-y-5">
       <label className="block">
         <span className="text-sm font-medium">証明書に表示する名前</span>
-        <span className="block text-sm text-ink-2">ペンネームでかまいません。空欄なら「書き手」と表示します。</span>
+        <span className="block text-sm text-ink-2">ペンネーム可。空欄なら「書き手」</span>
         <input name="display_name" defaultValue={displayName} maxLength={40} className={field} />
       </label>
       <label className="block">
@@ -42,10 +42,10 @@ export function DeleteAccountForm() {
   return (
     <form action={action} className="space-y-4">
       <p className="text-sm leading-relaxed text-ink-2">
-        退会すると、書いた文章・記録・公開中の証明書がすべて削除され、元に戻せません。Proプランは同時に解約されます。
+        文章・記録・証明書をすべて削除し、Proも解約します。元に戻せません。
       </p>
       <label className="block">
-        <span className="text-sm font-medium">確認のため「退会する」と入力してください</span>
+        <span className="text-sm font-medium">「退会する」と入力</span>
         <input name="confirm" autoComplete="off" className={field} />
       </label>
       {state && !state.ok && <p className="text-sm text-danger">{state.message}</p>}

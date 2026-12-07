@@ -8,7 +8,7 @@ export function SiteFooter() {
         <div className="flex items-start gap-3">
           <LogoMark size={22} />
           <p className="max-w-md leading-relaxed">
-            書いた証は、文章を書いた過程を記録して見せるためのエディタです。記録はAIを使っていないことを保証するものではありません。
+            記録はAIを使っていないことの保証ではありません。
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="サイト情報">

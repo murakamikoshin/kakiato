@@ -28,13 +28,13 @@ export async function joinWaitlist(_: unknown, form: FormData): Promise<{ ok: bo
   const useCase = String(form.get("use") ?? "");
   const orgType = String(form.get("org") ?? "").slice(0, 40) || null;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    return { ok: false, message: "メールアドレスの形式を確認してください。" };
+    return { ok: false, message: "メールアドレスを確認してください。" };
   }
   if (!getUseCase(useCase)) return { ok: false, message: "用途を選び直してください。" };
   const admin = createAdminClient();
   const { error } = await admin.from("waitlist").upsert({ email, use_case: useCase, org_type: orgType }, { onConflict: "email,use_case" });
-  if (error) return { ok: false, message: "登録できませんでした。時間をおいてもう一度お試しください。" };
-  return { ok: true, message: "登録しました。使えるようになったらメールでお知らせします。" };
+  if (error) return { ok: false, message: "登録できませんでした。" };
+  return { ok: true, message: "登録しました。公開したらメールします。" };
 }
 
 export async function updateProfile(_: unknown, form: FormData): Promise<{ ok: boolean; message: string }> {
@@ -100,7 +100,7 @@ export async function signOut() {
 
 /** 退会：サブスクを止め、公開ログを消し、ユーザーを削除する（ドキュメントは cascade で消える） */
 export async function deleteAccount(_: unknown, form: FormData): Promise<{ ok: boolean; message: string }> {
-  if (form.get("confirm") !== "退会する") return { ok: false, message: "確認のため「退会する」と入力してください。" };
+  if (form.get("confirm") !== "退会する") return { ok: false, message: "「退会する」と入力してください。" };
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { ok: false, message: "ログインが切れました。" };
@@ -110,7 +110,7 @@ export async function deleteAccount(_: unknown, form: FormData): Promise<{ ok: b
     try {
       await stripe().subscriptions.cancel(profile.stripe_subscription_id);
     } catch {
-      return { ok: false, message: "サブスクリプションを解約できませんでした。時間をおいてもう一度お試しください。" };
+      return { ok: false, message: "Proを解約できませんでした。時間をおいてお試しください。" };
     }
   }
   const { data: docs } = await admin.from("documents").select("log_path").eq("user_id", data.user.id).not("log_path", "is", null);

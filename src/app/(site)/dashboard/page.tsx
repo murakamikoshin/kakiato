@@ -49,7 +49,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div>
           <h1 className="font-mincho text-title font-semibold">自分の文章</h1>
           <p className="mt-1 text-sm text-ink-2">
-            {pro ? "Proプランです。証明書は無制限に発行できます。" : `今月あと${remaining}件、証明書を無料で発行できます。`}
+            {pro ? "Pro" : `今月の無料枠：残り${remaining}件`}
             {!pro && (
               <Link href="/pricing" className="ml-2 text-rokusho underline underline-offset-4">
                 Proにする
@@ -66,14 +66,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
 
       {error === "create" && (
-        <p className="mt-6 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">新しい文章を作れませんでした。もう一度お試しください。</p>
+        <p className="mt-6 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">作れませんでした。もう一度お試しください。</p>
       )}
 
       {auth.user.is_anonymous && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-rokusho-rule bg-rokusho-soft px-5 py-4">
-          <p className="text-sm text-ink">
-            いまは登録せずに使っています。このブラウザを閉じると、書いた文章を開けなくなることがあります。
-          </p>
+          <p className="text-sm text-ink">未登録です。ブラウザのデータが消えると開けなくなります。</p>
           <ButtonLink href="/login?next=/dashboard" size="sm" variant="secondary">
             登録して残す
           </ButtonLink>
@@ -83,7 +81,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {!docs?.length ? (
         <div className="mt-10 border border-dashed border-line-strong px-6 py-16 text-center">
           <p className="font-mincho text-lg">まだ文章がありません</p>
-          <p className="mt-1.5 text-sm text-ink-2">「新しく書く」から始めると、書いた過程が自動で記録されます。</p>
         </div>
       ) : (
         <ul className="mt-8 border-b border-line">

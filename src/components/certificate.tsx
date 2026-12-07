@@ -22,8 +22,8 @@ export interface CertificateData {
 }
 
 function summary(m: Metrics) {
-  const parts = [`白紙から${num(m.charCount)}文字を、実際に手を動かした時間で${formatDuration(m.activeMs)}かけて書いています。`];
-  parts.push(m.pasteCount === 0 ? "ほかから貼り付けた文章はありません。" : `ペーストは${m.pasteCount}回、合わせて${num(m.pasteChars)}文字です。`);
+  const parts = [`白紙から${num(m.charCount)}文字を、${formatDuration(m.activeMs)}かけて書いています。`];
+  parts.push(m.pasteCount === 0 ? "ペーストはありません。" : `ペーストは${m.pasteCount}回、${num(m.pasteChars)}文字です。`);
   return parts.join("");
 }
 
@@ -44,7 +44,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
     <article className="mx-auto max-w-5xl px-5 pb-10 pt-10 sm:pt-14">
       <header className="max-w-3xl">
         <p className="text-sm text-ink-2">
-          {demo ? "証明書の見本です。内容は架空の記録です。" : `${author}が書いた文章の執筆記録です。${data.publishedAt ? `${formatDate(data.publishedAt)}に公開。` : ""}`}
+          {demo ? "証明書の見本（架空の記録）" : `${author}の執筆記録${data.publishedAt ? `　${formatDate(data.publishedAt)}公開` : ""}`}
         </p>
         <h1 className="mt-3 font-mincho text-title font-semibold sm:text-[2.25rem] sm:leading-snug">{data.title || "無題"}</h1>
         <p className="mt-6 font-mincho text-xl leading-[1.9] text-ink sm:text-[1.375rem]">{summary(m)}</p>
@@ -57,7 +57,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
         {data.flags.length === 0 ? (
           <p className="flex items-start gap-2.5 text-rokusho">
             <CircleCheck size={20} className="mt-1 shrink-0" aria-hidden="true" />
-            <span>記録の中に、確認が必要な点は見つかりませんでした。</span>
+            <span>確認が必要な点はありません。</span>
           </p>
         ) : (
           <div className="rounded-md border border-caution/30 bg-caution-soft px-5 py-4">
@@ -69,12 +69,12 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
               {data.flags.map((f) => (
                 <li key={f.code} className="pl-6">
                   {f.message}
-                  {f.at?.length ? <span className="text-ink-3">（再生バーの黄色い印の位置）</span> : null}
+                  {f.at?.length ? <span className="text-ink-3">（再生バーの黄色い印）</span> : null}
                 </li>
               ))}
             </ul>
             <p className="mt-3 pl-6 text-sm text-ink-2">
-              これらは不正があったことを意味するものではありません。引用や音声入力など、正当な理由で起きることもあります。
+              引用や音声入力など、正当な理由で出ることもあります。
             </p>
           </div>
         )}
@@ -85,8 +85,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           書いている様子
         </h2>
         <p className="mt-1 text-sm text-ink-2">
-          記録をもとに、白紙から公開時の本文までを再生します。下線は変換中の文字、黄色はペーストされた文字です。
-          {!data.showContent && "本文は公開されていないため、文字を●で表示しています。"}
+          下線は変換中、黄色はペースト。{!data.showContent && "本文は非公開のため●で表示。"}
         </p>
         <CertificatePlayer
           logUrl={data.logUrl}
@@ -101,22 +100,16 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           記録の数字
         </h2>
         <dl className="mt-4 border-b border-line">
-          <Row label="書き始めから公開まで" value={formatDuration(m.totalMs)} note="途中で閉じて別の日に続きを書いた時間も含みます。" />
-          <Row label="実際に書いていた時間" value={formatDuration(m.activeMs)} note="2分以上の空白と、ほかの画面を見ていた時間を除いた時間です。" />
-          <Row label="ほかの画面を見ていた時間" value={formatDuration(m.awayMs)} note="エディタのタブから離れていた時間の合計です。" />
-          <Row label="打鍵数" value={`${num(m.keystrokes)}回`} note="文字の入力や削除のためにキーを押した回数です。どのキーかは記録していません。" />
-          <Row label="変換して確定した回数" value={`${num(m.imeCommits)}回`} note="日本語入力（IME）で文字を確定した回数です。" />
-          <Row label="変換し直した回数" value={`${num(m.imeReconverts)}回`} note="候補を選び直してから確定した回数です。言葉を選んだ跡になります。" />
-          <Row label="削除した回数" value={`${num(m.deleteCount)}回`} note="書いた文字を消した回数です。" />
-          <Row
-            label="ペースト"
-            value={`${m.pasteCount}回`}
-            note={m.pasteCount ? `合わせて${num(m.pasteChars)}文字です。` : "ほかから貼り付けた文章はありません。"}
-          />
-          {m.quoteChars > 0 && (
-            <Row label="引用として貼り付けた文字数" value={`${num(m.quoteChars)}文字`} note="書き手が「引用」と明示して貼り付けた文字数です。" />
-          )}
-          <Row label="文字数" value={`${num(m.charCount)}文字`} note={`空白と改行を除いた文字数です。原稿用紙で約${genkoSheets(m.charCount)}枚分です。`} />
+          <Row label="書き始めから公開まで" value={formatDuration(m.totalMs)} note="別の日に続きを書いた時間も含む" />
+          <Row label="実際に書いていた時間" value={formatDuration(m.activeMs)} note="2分以上の空白と離席を除く" />
+          <Row label="ほかの画面を見ていた時間" value={formatDuration(m.awayMs)} note="" />
+          <Row label="打鍵数" value={`${num(m.keystrokes)}回`} note="どのキーかは記録していない" />
+          <Row label="変換して確定した回数" value={`${num(m.imeCommits)}回`} note="" />
+          <Row label="変換し直した回数" value={`${num(m.imeReconverts)}回`} note="候補を選び直して確定した回数" />
+          <Row label="削除した回数" value={`${num(m.deleteCount)}回`} note="" />
+          <Row label="ペースト" value={`${m.pasteCount}回`} note={m.pasteCount ? `計${num(m.pasteChars)}文字` : ""} />
+          {m.quoteChars > 0 && <Row label="引用として貼り付け" value={`${num(m.quoteChars)}文字`} note="書き手が引用と明示したもの" />}
+          <Row label="文字数" value={`${num(m.charCount)}文字`} note={`空白・改行を除く。原稿用紙約${genkoSheets(m.charCount)}枚`} />
         </dl>
       </section>
 
@@ -134,9 +127,8 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           この記録について
         </h2>
         <p className="mt-2 leading-relaxed">
-          この証明書は、書いた過程を示す記録です。AIを使っていないことを保証するものではありません。AIの出力を見ながら手で打ち直した場合などは、記録から区別できないことがあります。
+          書いた過程の記録で、AIを使っていないことの保証ではありません。公開後は本文も記録も変更できません。
         </p>
-        <p className="mt-2 leading-relaxed">公開後は、本文も記録も変更できません。</p>
         {data.sha256 && (
           <div className="mt-4 space-y-2">
             <p>
@@ -156,10 +148,10 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
         <aside className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-ink-2">
           <span className="flex items-center gap-2">
             <LogoMark size={20} />
-            このページは「書いた証」でつくられました。
+            書いた証でつくられたページです
           </span>
           <Link href="/" className="text-rokusho underline underline-offset-4">
-            自分の文章にも記録を残す
+            自分も使ってみる
           </Link>
         </aside>
       )}

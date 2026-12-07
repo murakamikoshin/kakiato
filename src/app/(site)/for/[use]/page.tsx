@@ -42,8 +42,8 @@ export default async function UseCasePage({ params }: { params: Promise<{ use: s
         <aside className="self-start border border-line bg-sheet p-6">
           {uc.available ? (
             <>
-              <h2 className="font-medium">いますぐ書き始める</h2>
-              <p className="mt-1.5 text-sm text-ink-2">登録は、証明書を公開するときだけで大丈夫です。</p>
+              <h2 className="font-medium">書き始める</h2>
+              <p className="mt-1.5 text-sm text-ink-2">登録は公開するときだけ。</p>
               <form action={startWriting} className="mt-5">
                 <input type="hidden" name="use" value={uc.id} />
                 <Button type="submit" size="lg" className="w-full">
@@ -56,8 +56,8 @@ export default async function UseCasePage({ params }: { params: Promise<{ use: s
             </>
           ) : (
             <>
-              <h2 className="font-medium">準備ができたらお知らせします</h2>
-              <p className="mb-5 mt-1.5 text-sm text-ink-2">登録いただいた方には、先行して無料でお試しいただけるようにします。</p>
+              <h2 className="font-medium">公開したらお知らせします</h2>
+              <p className="mb-5 mt-1.5 text-sm text-ink-2">先行して無料で試せます。</p>
               <WaitlistForm useCase={uc.id} />
             </>
           )}

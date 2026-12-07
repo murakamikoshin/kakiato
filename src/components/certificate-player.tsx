@@ -34,14 +34,14 @@ export function CertificatePlayer({
   if (error) {
     return (
       <p className="mt-4 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
-        {error}ページを再読み込みしてください。
+        {error}再読み込みしてください。
       </p>
     );
   }
   if (!events) {
     return (
       <div className="mt-4 flex h-[26rem] items-center justify-center border border-line bg-sheet text-sm text-ink-3" role="status">
-        記録を読み込んでいます
+        読み込み中
       </div>
     );
   }

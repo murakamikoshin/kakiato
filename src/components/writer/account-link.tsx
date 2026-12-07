@@ -18,7 +18,7 @@ export function AccountLink({ docId }: { docId: string }) {
     setError(null);
     const { error } = await createClient().auth.updateUser({ email }, { emailRedirectTo: redirectTo });
     setBusy(false);
-    if (error) setError(error.message.includes("already") ? "このメールアドレスはすでに登録されています。ログインしてから書き直してください。" : "送信できませんでした。メールアドレスを確認してください。");
+    if (error) setError(error.message.includes("already") ? "このアドレスは登録済みです。ログインしてから書き直してください。" : "送れませんでした。アドレスを確認してください。");
     else setSent(true);
   };
 
@@ -27,7 +27,7 @@ export function AccountLink({ docId }: { docId: string }) {
     const { error } = await createClient().auth.linkIdentity({ provider: "google", options: { redirectTo } });
     if (error) {
       setBusy(false);
-      setError("Googleと連携できませんでした。時間をおいてもう一度お試しください。");
+      setError("Googleと連携できませんでした。");
     }
   };
 
@@ -35,17 +35,15 @@ export function AccountLink({ docId }: { docId: string }) {
     return (
       <div className="mt-6 rounded-md border border-rokusho-rule bg-rokusho-soft px-4 py-4 text-sm">
         <p className="font-medium text-rokusho-deep">確認メールを送りました</p>
-        <p className="mt-1 text-ink">
-          {email} に届いたリンクを開くと、このページに戻ってきます。もう一度「公開する」を押してください。書いた文章と記録はそのまま残っています。
-        </p>
+        <p className="mt-1 text-ink">{email} のリンクを開いて戻ったら、もう一度「公開する」を押してください。</p>
       </div>
     );
   }
 
   return (
     <div className="mt-6 border-t border-line pt-6">
-      <p className="text-sm font-medium">公開するには登録が必要です</p>
-      <p className="mt-1 text-sm text-ink-2">登録しても、ここまで書いた文章と記録はそのまま引き継がれます。</p>
+      <p className="text-sm font-medium">公開には登録が必要です</p>
+      <p className="mt-1 text-sm text-ink-2">書いた文章はそのまま引き継がれます。</p>
       <form onSubmit={withEmail} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label htmlFor="link-email" className="sr-only">
           メールアドレス

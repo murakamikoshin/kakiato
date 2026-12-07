@@ -38,7 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <h1 className="font-mincho text-title font-semibold">設定</h1>
       {upgraded && (
         <p className="mt-6 rounded-md border border-rokusho-rule bg-rokusho-soft px-4 py-3 text-sm text-rokusho-deep">
-          Proプランになりました。反映まで数秒かかることがあります。
+          Proになりました。反映まで数秒かかることがあります。
         </p>
       )}
       <div className="mt-8">
@@ -49,8 +49,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {p?.plan === "pro" ? (
             <div className="space-y-4">
               <p>
-                Pro（月480円）をご利用中です。
-                {p.plan_period_end && <span className="text-ink-2">次回の更新日は{formatDate(p.plan_period_end).replace(/ .*/, "")}です。</span>}
+                Pro（月480円）
+                {p.plan_period_end && <span className="ml-2 text-ink-2">次回更新：{formatDate(p.plan_period_end).replace(/ .*/, "")}</span>}
               </p>
               <form action={openBillingPortal}>
                 <Button type="submit" variant="secondary">
@@ -60,7 +60,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           ) : (
             <div className="space-y-4">
-              <p>無料プランです。証明書は月3件まで発行できます。</p>
+              <p>無料（証明書は月3件まで）</p>
               <div className="flex flex-wrap gap-3">
                 <form action={startCheckout}>
                   <Button type="submit">Proにする（月480円）</Button>
@@ -68,7 +68,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 {p?.stripe_customer_id && (
                   <form action={openBillingPortal}>
                     <Button type="submit" variant="secondary">
-                      これまでの請求を見る
+                      請求履歴
                     </Button>
                   </form>
                 )}

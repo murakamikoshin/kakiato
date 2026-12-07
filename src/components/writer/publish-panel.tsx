@@ -39,7 +39,7 @@ export function PublishPanel({
     setState({ kind: "checking" });
     const sent = await flush();
     if (!sent) {
-      setState({ kind: "error", errors: ["記録をまだ送れていません。通信の状態を確認して、もう一度お試しください。"] });
+      setState({ kind: "error", errors: ["記録を送れていません。通信を確認してください。"] });
       return;
     }
     const res = await previewPublish(docId, getText());
@@ -91,7 +91,7 @@ export function PublishPanel({
         <div className="px-6 py-6">
           {state.kind === "checking" && (
             <p className="py-10 text-center text-ink-2" role="status">
-              記録を確認しています
+              確認中
             </p>
           )}
 
@@ -160,7 +160,7 @@ function Preview({
   const m = data.metrics;
   return (
     <div>
-      <p className="text-sm text-ink-2">証明書には次の内容が載ります。公開すると、本文も記録も変更できなくなります。</p>
+      <p className="text-sm text-ink-2">公開後は本文も記録も変更できません。</p>
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-line py-4 text-sm">
         {[
           ["文字数", `${num(m.charCount)}文字`],
@@ -178,7 +178,7 @@ function Preview({
         <div className="mt-4 rounded-md border border-caution/30 bg-caution-soft px-4 py-3 text-sm">
           <p className="flex items-center gap-2 font-medium text-caution">
             <TriangleAlert size={16} aria-hidden="true" />
-            証明書に「確認してほしい点」として表示されます
+            証明書に「確認してほしい点」として出ます
           </p>
           <ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink">
             {data.flags.map((f) => (
@@ -208,14 +208,14 @@ function Preview({
           />
           <span>
             <span className="text-sm font-medium">本文を証明書に載せる</span>
-            <span className="block text-sm text-ink-2">外すと、本文は●で伏せて、書き方と数字だけを見せます。納品前の原稿などに。</span>
+            <span className="block text-sm text-ink-2">外すと本文を●で伏せます</span>
           </span>
         </label>
       </div>
 
       {data.remaining !== null && (
         <p className="mt-5 text-sm text-ink-2">
-          無料プランで今月公開できるのは、あと{data.remaining}件です。
+          今月の無料枠：残り{data.remaining}件
           {data.remaining === 0 && (
             <Link href="/pricing" className="ml-1 text-rokusho underline underline-offset-4">
               Proにする
@@ -229,7 +229,7 @@ function Preview({
       ) : (
         <div className="mt-6 flex justify-end">
           <Button size="lg" onClick={onPublish} disabled={pending || data.remaining === 0}>
-            {pending ? "公開しています" : "公開する"}
+            {pending ? "公開中" : "公開する"}
           </Button>
         </div>
       )}
@@ -266,9 +266,9 @@ function Done({ slug }: { slug: string }) {
   const badge = `<a href="${url}"><img src="${url}/badge.svg" alt="書いた証 執筆記録" height="28"></a>`;
   return (
     <div className="space-y-5">
-      <p className="text-ink-2">証明書を発行しました。URLを渡せば、誰でもログインなしで見られます。</p>
+      <p className="text-ink-2">URLを渡せば、ログインなしで見られます。</p>
       <CopyField label="証明書のURL" value={url} />
-      <CopyField label="バッジ（ブログやサイトに貼るHTML）" value={badge} />
+      <CopyField label="バッジのHTML" value={badge} />
       <div className="flex flex-wrap justify-end gap-3 pt-2">
         <ButtonLink href="/dashboard" variant="secondary">
           一覧に戻る

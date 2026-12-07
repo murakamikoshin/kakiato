@@ -159,7 +159,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   if (m.charCount > 0 && m.pasteChars / m.charCount >= 0.2) {
     flags.push({
       code: "paste_ratio",
-      message: `本文の約${Math.round((m.pasteChars / m.charCount) * 100)}%にあたる文字数がペーストで入力されています。`,
+      message: `本文の約${Math.round((m.pasteChars / m.charCount) * 100)}%がペーストです。`,
     });
   }
 
@@ -167,7 +167,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   if (others.length) {
     flags.push({
       code: "untrusted_input",
-      message: `キーボードやIME以外の方法（音声入力・拡張機能など）による入力が${others.length}回あります。`,
+      message: `キーボード以外（音声入力・拡張機能など）の入力が${others.length}回あります。`,
       at: others.map((e) => e[0]),
     });
   }
@@ -188,7 +188,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   if (bursts.length) {
     flags.push({
       code: "burst_after_away",
-      message: `ほかの画面から戻った直後に、打鍵数に比べて多くの文字が入力された場面が${bursts.length}回あります。`,
+      message: `ほかの画面から戻った直後に、打鍵数に合わない量の文字が入った場面が${bursts.length}回あります。`,
       at: bursts,
     });
   }
@@ -206,7 +206,7 @@ export function computeFlags(events: readonly LogEvent[], m: Metrics): Flag[] {
   if (mismatched.length) {
     flags.push({
       code: "key_mismatch",
-      message: `打鍵数に対して入力された文字数が極端に多い区間が${mismatched.length}分あります。`,
+      message: `打鍵数に合わない量の文字が入った時間が${mismatched.length}分あります。`,
       at: mismatched,
     });
   }
@@ -251,11 +251,11 @@ export interface Verification {
 export function verifyChunks(chunks: ChunkRow[], expected: string, startedAt: number, now = Date.now()): Verification {
   const errors: string[] = [];
   const sorted = [...chunks].sort((a, b) => a.seq - b.seq);
-  if (!sorted.length) return { ok: false, errors: ["記録がありません。本文を入力してから公開してください。"], events: [], analysis: null };
+  if (!sorted.length) return { ok: false, errors: ["記録がありません。"], events: [], analysis: null };
 
   for (let i = 0; i < sorted.length; i++) {
     if (sorted[i].seq !== i) {
-      errors.push("記録の一部が届いていません。通信の良い場所でページを開き直してから、もう一度公開してください。");
+      errors.push("記録の一部が届いていません。ページを開き直してください。");
       break;
     }
   }
@@ -293,7 +293,7 @@ export function verifyChunks(chunks: ChunkRow[], expected: string, startedAt: nu
   try {
     analysis = analyze(events);
     if (analysis.text !== expected) {
-      errors.push("まだ送信されていない記録があります。数秒待ってから、もう一度公開してください。");
+      errors.push("未送信の記録があります。数秒待ってからお試しください。");
     }
   } catch (e) {
     errors.push(e instanceof ReplayError ? "記録を再生できませんでした。" : "記録の確認中にエラーが起きました。");
@@ -308,7 +308,7 @@ export function verifyChunks(chunks: ChunkRow[], expected: string, startedAt: nu
     if (late / events.length >= 0.5) {
       analysis.flags.push({
         code: "bulk_upload",
-        message: "記録の半分以上が、公開の直前にまとめて送信されています。",
+        message: "記録の半分以上が、公開直前にまとめて送られています。",
       });
     }
   }

@@ -94,9 +94,9 @@ export async function publishDocument(
 ): Promise<{ ok: true; slug: string } | { ok: false; errors: string[]; needsAccount?: boolean; quota?: boolean }> {
   const ctx = await loadForPublish(id);
   if ("error" in ctx) return { ok: false, errors: [ctx.error!] };
-  if (ctx.user.is_anonymous) return { ok: false, needsAccount: true, errors: ["公開するには、メールアドレスかGoogleで登録してください。"] };
+  if (ctx.user.is_anonymous) return { ok: false, needsAccount: true, errors: ["公開には登録が必要です。"] };
   if (ctx.remaining === 0) {
-    return { ok: false, quota: true, errors: [`無料プランで公開できるのは月${FREE_MONTHLY_PUBLISH_LIMIT}件までです。`] };
+    return { ok: false, quota: true, errors: [`今月の無料枠（${FREE_MONTHLY_PUBLISH_LIMIT}件）を使い切りました。`] };
   }
 
   const v = verifyChunks(ctx.chunks, input.expected, Date.parse(ctx.doc.created_at));
@@ -110,7 +110,7 @@ export async function publishDocument(
   const { error: upErr } = await ctx.admin.storage
     .from("logs")
     .upload(path, gzipSync(json), { contentType: "application/gzip", cacheControl: "31536000", upsert: false });
-  if (upErr) return { ok: false, errors: ["記録の保存に失敗しました。時間をおいてもう一度お試しください。"] };
+  if (upErr) return { ok: false, errors: ["保存に失敗しました。時間をおいてお試しください。"] };
 
   const { error } = await ctx.admin
     .from("documents")
@@ -141,7 +141,7 @@ export async function publishDocument(
     .eq("status", "draft");
   if (error) {
     await ctx.admin.storage.from("logs").remove([path]);
-    return { ok: false, errors: ["公開に失敗しました。時間をおいてもう一度お試しください。"] };
+    return { ok: false, errors: ["公開に失敗しました。時間をおいてお試しください。"] };
   }
   await ctx.admin.from("log_chunks").delete().eq("document_id", id);
   revalidatePath("/dashboard");

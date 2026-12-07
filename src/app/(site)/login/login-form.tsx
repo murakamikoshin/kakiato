@@ -17,7 +17,7 @@ export function LoginForm({ next }: { next: string }) {
     setError(null);
     const { error } = await createClient().auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
     setBusy(false);
-    if (error) setError("メールを送れませんでした。アドレスを確認して、少し時間をおいてからお試しください。");
+    if (error) setError("送れませんでした。アドレスを確認してください。");
     else setSent(true);
   };
 
@@ -35,10 +35,10 @@ export function LoginForm({ next }: { next: string }) {
       <div className="mt-8 rounded-md border border-rokusho-rule bg-rokusho-soft px-5 py-5">
         <p className="font-medium text-rokusho-deep">メールを送りました</p>
         <p className="mt-1.5 text-sm leading-relaxed">
-          {email} に届いたリンクを開くとログインできます。届かないときは迷惑メールのフォルダも確認してください。
+          {email} のリンクを開くとログインできます。届かないときは迷惑メールも確認してください。
         </p>
         <button type="button" onClick={() => setSent(false)} className="mt-3 text-sm text-rokusho underline underline-offset-4">
-          別のアドレスで送り直す
+          送り直す
         </button>
       </div>
     );
@@ -59,7 +59,7 @@ export function LoginForm({ next }: { next: string }) {
           />
         </label>
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          ログイン用のリンクを送る
+          リンクを送る
         </Button>
       </form>
       <div className="my-6 flex items-center gap-3 text-xs text-ink-3">

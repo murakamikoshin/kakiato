@@ -17,13 +17,13 @@ async function currentPlan() {
   return (p?.plan as "free" | "pro" | undefined) ?? "free";
 }
 
-const FREE = ["書くのは無制限", "証明書の発行は月3件まで", "早送り再生・記録の数字・確認してほしい点", "バッジと記録のダウンロード"];
-const PRO = ["証明書の発行が無制限", "証明書の下に出るサービス名の表示をなくす", "本文を伏せた証明書も無制限", "いつでも解約できます"];
+const FREE = ["書くのは無制限", "証明書は月3件まで", "再生・数字・確認してほしい点", "バッジ"];
+const PRO = ["証明書が無制限", "証明書のサービス名表示なし", "いつでも解約できる"];
 
 const ORG = [
-  { name: "団体ライト", price: "月4,980円", body: "先生や小さなコンテスト向け。提出は月100件まで、審査担当2人。" },
-  { name: "団体スタンダード", price: "月19,800円", body: "コンテスト主催者・学校・出版社向け。提出は月1,000件まで、提出用リンク、銀行振込。" },
-  { name: "選考・試験", price: "1件400円", body: "大学入試や採用の作文試験向け。課題文と制限時間を決めて受験者を招待。" },
+  { name: "団体ライト", price: "月4,980円", body: "先生・小さなコンテスト。提出月100件、審査2人" },
+  { name: "団体スタンダード", price: "月19,800円", body: "主催者・学校・出版社。提出月1,000件、銀行振込可" },
+  { name: "選考・試験", price: "1件400円", body: "入試・採用の作文試験。制限時間つき" },
 ];
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -32,9 +32,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:py-20">
       <h1 className="font-mincho text-[2rem] font-semibold sm:text-[2.5rem]">料金</h1>
-      <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">書くこと自体はいつでも無料です。料金がかかるのは、証明書をたくさん発行するときだけです。価格は税込です。</p>
+      <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">書くのは無料。証明書を月4件以上出すならPro。税込です。</p>
       {error === "billing" && (
-        <p className="mt-6 rounded-md border border-caution/30 bg-caution-soft px-4 py-3 text-sm text-caution">お支払いの準備ができていません。時間をおいてもう一度お試しください。</p>
+        <p className="mt-6 rounded-md border border-caution/30 bg-caution-soft px-4 py-3 text-sm text-caution">決済を開始できませんでした。時間をおいてお試しください。</p>
       )}
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -93,9 +93,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <h2 id="org" className="font-mincho text-title font-semibold">
           提出してもらう側のプラン
         </h2>
-        <p className="mt-2 max-w-2xl leading-relaxed text-ink-2">
-          コンテストや選考で、応募者に書いてもらった記録をまとめて確認するためのプランです。いま準備中です。
-        </p>
+        <p className="mt-2 max-w-2xl leading-relaxed text-ink-2">応募者の記録をまとめて確認するプラン。準備中です。</p>
         <div className="mt-6 border-t border-line">
           {ORG.map((o) => (
             <div key={o.name} className="grid gap-2 border-b border-line py-5 sm:grid-cols-[14rem_10rem_1fr] sm:items-baseline">
@@ -110,10 +108,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <ButtonLink href="/for/contest" variant="secondary">
-            コンテスト向けの案内を受け取る
+            コンテスト向けの案内
           </ButtonLink>
           <ButtonLink href="/for/exam" variant="secondary">
-            選考・試験向けの案内を受け取る
+            選考・試験向けの案内
           </ButtonLink>
         </div>
       </section>

@@ -54,7 +54,7 @@ export function HeroReplay() {
           </dl>
         )}
       />
-      <figcaption className="mt-3 text-sm text-ink-3">見本の記録を早送りで再生しています。下線は変換中の文字です。</figcaption>
+      <figcaption className="mt-3 text-sm text-ink-3">見本の記録を再生中。下線は変換中の文字。</figcaption>
     </figure>
   );
 }

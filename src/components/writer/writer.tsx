@@ -43,9 +43,9 @@ const editorTheme = EditorView.theme({
 });
 
 const STATUS: Record<SyncStatus, { label: string; icon: typeof CircleCheck; cls: string }> = {
-  saved: { label: "記録を保存しました", icon: CircleCheck, cls: "text-ink-3" },
-  saving: { label: "記録を保存しています", icon: LoaderCircle, cls: "text-ink-3" },
-  offline: { label: "オフラインです。つながると自動で送ります", icon: CircleAlert, cls: "text-caution" },
+  saved: { label: "保存済み", icon: CircleCheck, cls: "text-ink-3" },
+  saving: { label: "保存中", icon: LoaderCircle, cls: "text-ink-3" },
+  offline: { label: "オフライン（つながったら送信）", icon: CircleAlert, cls: "text-caution" },
 };
 
 export function Writer(props: WriterProps) {
@@ -127,7 +127,7 @@ export function Writer(props: WriterProps) {
       setChars(countChars(text));
       setReady(true);
       if (!text) view.current.focus();
-    })().catch(() => setLoadError("記録を読み込めませんでした。ページを再読み込みしてください。"));
+    })().catch(() => setLoadError("読み込めませんでした。再読み込みしてください。"));
 
     const onVisibility = () => {
       const hidden = document.visibilityState === "hidden";
@@ -165,7 +165,7 @@ export function Writer(props: WriterProps) {
     try {
       const text = await navigator.clipboard.readText();
       if (!text) {
-        setNotice("クリップボードが空です。");
+        setNotice("クリップボードが空です");
         return;
       }
       rec.markNextPasteAsQuote();
@@ -177,9 +177,9 @@ export function Writer(props: WriterProps) {
         scrollIntoView: true,
       });
       v.focus();
-      setNotice(`${num(Array.from(text).length)}文字を引用として貼り付けました。`);
+      setNotice(`${num(Array.from(text).length)}文字を引用として貼り付けました`);
     } catch {
-      setNotice("クリップボードを読み取れませんでした。ブラウザの許可を確認してください。");
+      setNotice("クリップボードを読めません。ブラウザの許可を確認してください");
     }
   };
 
@@ -200,14 +200,14 @@ export function Writer(props: WriterProps) {
           </Link>
           <span className={`flex min-w-0 flex-1 items-center gap-1.5 text-xs sm:text-sm ${S.cls}`} role="status" aria-live="polite">
             <S.icon size={15} className={status === "saving" ? "animate-spin" : ""} aria-hidden="true" />
-            <span className="truncate">{ready ? S.label : "読み込んでいます"}</span>
+            <span className="truncate">{ready ? S.label : "読み込み中"}</span>
           </span>
           <button
             type="button"
             onClick={pasteAsQuote}
             disabled={!ready}
             className="hidden h-9 items-center gap-1.5 rounded-md px-3 text-sm text-ink-2 hover:bg-ink/5 hover:text-ink disabled:opacity-50 sm:inline-flex"
-            title="クリップボードの内容を「引用」として記録して貼り付けます。注意の対象になりません"
+            title="引用として記録され、注意の対象になりません"
           >
             <Quote size={16} aria-hidden="true" />
             引用として貼り付け
@@ -250,7 +250,7 @@ export function Writer(props: WriterProps) {
         <div className="mx-auto flex h-11 max-w-5xl items-center justify-between gap-4 px-5 text-xs text-ink-2 sm:text-sm">
           <span className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-rokusho" aria-hidden="true" />
-            入力・変換・削除・ペーストを記録しています
+            記録中
           </span>
           <span className="tnum shrink-0">
             {num(chars)}文字{props.showSheets && <span className="hidden sm:inline">（原稿用紙{genkoSheets(chars)}枚）</span>}
