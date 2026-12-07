@@ -62,6 +62,8 @@ export interface Cert {
   habitMatch: (HabitMatch & { device: string }) | null;
   /** 打鍵の時間の流れの指紋（使い回しの照合用） */
   timingFp?: number[];
+  /** フラグについて書き手が添えたひとこと */
+  writerNote?: string | null;
   pages: number;
 }
 

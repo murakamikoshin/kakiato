@@ -8,6 +8,8 @@ import { formatDuration, genkoSheets, num } from "@/lib/format";
 import { analyze, countChars } from "@/lib/log/analyze";
 import { compareHabit, computeHabit, deviceOf, type Habit } from "@/lib/log/habit";
 import { reuseFlag, timingFingerprint } from "@/lib/log/fingerprint";
+import { FlagPreview } from "@/components/flag-preview";
+import { WRITER_NOTE_MAX } from "@/lib/log/severity";
 import { Recorder } from "@/lib/log/recorder";
 import { replayText } from "@/lib/log/replay";
 import type { Flag, LogEvent } from "@/lib/log/types";
@@ -225,6 +227,7 @@ function PublishPanel(props: {
   const [state, setState] = useState<PanelState>({ kind: "checking" });
   const [title, setTitle] = useState(props.title);
   const [showContent, setShowContent] = useState(true);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -304,6 +307,7 @@ function PublishPanel(props: {
         showContent,
         publishedAt: new Date().toISOString(),
         pages: 0,
+        writerNote: p.cert.flags.length ? note.trim().slice(0, WRITER_NOTE_MAX) || null : null,
       };
       const key = await props.store.publish({ ...props.getDraft(), title: cert.title }, cert, p.events);
       setState({ kind: "done", key });
@@ -359,19 +363,7 @@ function PublishPanel(props: {
                   </div>
                 ))}
               </dl>
-              {state.p.cert.flags.length > 0 && (
-                <div className="mt-4 rounded-md border border-caution/30 bg-caution-soft px-4 py-3 text-sm">
-                  <p className="flex items-center gap-2 font-medium text-caution">
-                    <TriangleAlert size={16} aria-hidden="true" />
-                    証明書に「確認してほしい点」として出ます
-                  </p>
-                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink">
-                    {state.p.cert.flags.map((f) => (
-                      <li key={f.code}>{f.message}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <FlagPreview flags={state.p.cert.flags} note={note} onNote={setNote} />
               <div className="mt-6 space-y-4">
                 <label className="block">
                   <span className="text-sm font-medium">タイトル</span>

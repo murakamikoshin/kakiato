@@ -1,4 +1,5 @@
-import { CircleCheck, Download, ImageDown, TriangleAlert } from "lucide-react";
+import { CircleCheck, Download, ImageDown, Info, MessageSquareText, TriangleAlert } from "lucide-react";
+import { splitFlags } from "@/lib/log/severity";
 import { emblem } from "@/lib/badge";
 import Link from "next/link";
 import type { HabitMatch } from "@/lib/log/habit";
@@ -29,6 +30,8 @@ export interface CertificateData {
   onSaveCard?: () => void;
   /** 見出しの上に出す注記 */
   note?: string;
+  /** フラグについて書き手が添えたひとこと */
+  writerNote?: string | null;
 }
 
 function summary(m: Metrics, flags: Flag[]) {
@@ -49,6 +52,7 @@ function Row({ label, value, note }: { label: string; value: string; note: strin
 }
 
 export function Certificate({ data, demo = false }: { data: CertificateData; demo?: boolean }) {
+  const { strong, soft } = splitFlags(data.flags);
   const m = data.metrics;
   const author = data.displayName || "書き手";
   return (
@@ -93,7 +97,7 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
         <h2 id="flags" className="sr-only">
           確認してほしい点
         </h2>
-        {data.flags.length === 0 ? (
+        {strong.length === 0 ? (
           <p className="flex items-start gap-2.5 text-rokusho">
             <CircleCheck size={20} className="mt-1 shrink-0" aria-hidden="true" />
             <span>確認が必要な点はありません。</span>
@@ -102,10 +106,10 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
           <div className="rounded-md border border-caution/30 bg-caution-soft px-5 py-4">
             <p className="flex items-center gap-2 font-medium text-caution">
               <TriangleAlert size={18} aria-hidden="true" />
-              確認してほしい点が{data.flags.length}つあります
+              確認してほしい点が{strong.length}つあります
             </p>
             <ul className="mt-2 space-y-1.5 text-[0.9375rem] text-ink">
-              {data.flags.map((f) => (
+              {strong.map((f) => (
                 <li key={f.code} className="pl-6">
                   {f.message}
                   {f.at?.length ? <span className="text-ink-3">（再生バーの黄色い印）</span> : null}
@@ -116,6 +120,15 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
               引用や音声入力など、正当な理由で出ることもあります。
             </p>
           </div>
+        )}
+        {data.writerNote && (strong.length > 0 || soft.length > 0) && (
+          <figure className="mt-4 flex gap-3 rounded-md border border-line bg-sheet px-5 py-4">
+            <MessageSquareText size={18} className="mt-1 shrink-0 text-ink-3" aria-hidden="true" />
+            <div>
+              <figcaption className="text-sm text-ink-3">書き手のコメント</figcaption>
+              <blockquote className="mt-1 whitespace-pre-wrap text-[0.9375rem] text-ink">{data.writerNote}</blockquote>
+            </div>
+          </figure>
         )}
       </section>
 
@@ -165,6 +178,21 @@ export function Certificate({ data, demo = false }: { data: CertificateData; dem
             本文
           </h2>
           <div className="mt-4 max-w-[40rem] whitespace-pre-wrap font-mincho text-[1.0625rem] leading-[2.1]">{data.content}</div>
+        </section>
+      )}
+
+      {soft.length > 0 && (
+        <section aria-labelledby="soft" className="mt-10 max-w-3xl text-sm">
+          <h2 id="soft" className="flex items-center gap-2 font-medium text-ink-2">
+            <Info size={16} aria-hidden="true" />
+            参考
+          </h2>
+          <ul className="mt-2 list-disc space-y-1 pl-6 text-ink-2">
+            {soft.map((f) => (
+              <li key={f.code}>{f.message}</li>
+            ))}
+          </ul>
+          <p className="mt-2 pl-6 text-ink-3">書き方のクセで出ることがあり、これだけで不正とは言えません。</p>
         </section>
       )}
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { FlagPreview } from "@/components/flag-preview";
+
 import { Check, Copy, ExternalLink, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -32,6 +34,7 @@ export function PublishPanel({
   const [state, setState] = useState<State>({ kind: "checking" });
   const [title, setTitle] = useState(initialTitle);
   const [showContent, setShowContent] = useState(true);
+  const [note, setNote] = useState("");
   const [pending, start] = useTransition();
   const dialog = useRef<HTMLDivElement>(null);
 
@@ -62,7 +65,7 @@ export function PublishPanel({
 
   const publish = () =>
     start(async () => {
-      const res = await publishDocument(docId, { title, showContent, expected: getText() });
+      const res = await publishDocument(docId, { title, showContent, expected: getText(), writerNote: note });
       if (res.ok) setState({ kind: "done", slug: res.slug });
       else setState({ kind: "error", errors: res.errors, quota: res.quota });
     });
@@ -122,6 +125,8 @@ export function PublishPanel({
               setTitle={setTitle}
               showContent={showContent}
               setShowContent={setShowContent}
+              note={note}
+              setNote={setNote}
               isAnonymous={isAnonymous || state.data.needsAccount}
               docId={docId}
               pending={pending}
@@ -142,6 +147,8 @@ function Preview({
   setTitle,
   showContent,
   setShowContent,
+  note,
+  setNote,
   isAnonymous,
   docId,
   pending,
@@ -152,6 +159,8 @@ function Preview({
   setTitle: (v: string) => void;
   showContent: boolean;
   setShowContent: (v: boolean) => void;
+  note: string;
+  setNote: (v: string) => void;
   isAnonymous: boolean;
   docId: string;
   pending: boolean;
@@ -175,19 +184,7 @@ function Preview({
           </div>
         ))}
       </dl>
-      {data.flags.length > 0 && (
-        <div className="mt-4 rounded-md border border-caution/30 bg-caution-soft px-4 py-3 text-sm">
-          <p className="flex items-center gap-2 font-medium text-caution">
-            <TriangleAlert size={16} aria-hidden="true" />
-            証明書に「確認してほしい点」として出ます
-          </p>
-          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink">
-            {data.flags.map((f) => (
-              <li key={f.code}>{f.message}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <FlagPreview flags={data.flags} note={note} onNote={setNote} />
 
       <div className="mt-6 space-y-4">
         <label className="block">

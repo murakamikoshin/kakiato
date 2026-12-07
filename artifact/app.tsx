@@ -428,6 +428,7 @@ function CertPage({ store, certKey, notify }: { store: Store; certKey: string; n
         events,
         watermark: false,
         habitMatch: cert.habitMatch,
+        writerNote: cert.writerNote ?? null,
         note: isLocal ? "このブラウザの中だけにある証明書です。" : "β版の証明書です。記録の検証はブラウザ内で行っています。",
         onSaveCard: () =>
           void saveCardImage(

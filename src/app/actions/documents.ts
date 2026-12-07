@@ -1,6 +1,7 @@
 "use server";
 
 import { reuseFlag, timingFingerprint } from "@/lib/log/fingerprint";
+import { WRITER_NOTE_MAX } from "@/lib/log/severity";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { customAlphabet } from "nanoid";
@@ -135,7 +136,7 @@ export async function previewPublish(id: string, expected: string): Promise<Publ
 
 export async function publishDocument(
   id: string,
-  input: { title: string; showContent: boolean; expected: string },
+  input: { title: string; showContent: boolean; expected: string; writerNote?: string },
 ): Promise<{ ok: true; slug: string } | { ok: false; errors: string[]; needsAccount?: boolean; quota?: boolean }> {
   const ctx = await loadForPublish(id);
   if ("error" in ctx) return { ok: false, errors: [ctx.error!] };
@@ -186,6 +187,7 @@ export async function publishDocument(
       habit: h.habit,
       habit_match: h.match,
       timing_fp: r.fp,
+      writer_note: flags.length ? (input.writerNote ?? "").trim().slice(0, WRITER_NOTE_MAX) || null : null,
       log_path: path,
       log_sha256: sha256,
     })
